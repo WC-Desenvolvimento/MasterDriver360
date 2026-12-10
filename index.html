@@ -42,6 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand b{color:var(--am)}
 .top .sp{flex:1}
 .top .inst{flex:none}
+@media(max-width:480px){.brand{font-size:16px}.top img{width:32px;height:32px}.top{gap:8px}.top .inst{padding:0 10px;font-size:13px;min-height:36px}}
 .top .who{font-size:13px;opacity:.85;text-align:right;line-height:1.2}
 .iconbtn{background:#ffffff1a;border:0;color:#fff;border-radius:10px;min-width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
 .iconbtn:hover{background:#ffffff30}
@@ -213,6 +214,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 .mod h3{font-size:20px;color:var(--az);margin-bottom:12px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--az);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:200;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0005}
 #toast.on{opacity:1;transform:translateX(-50%)}
+#bkBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;background:var(--az);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0006;width:min(520px,calc(100% - 20px))}
+#bkBar span{flex:1;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+@media(min-width:901px){#bkBar{bottom:20px}}
+#tour{position:fixed;inset:0;z-index:150}
+.tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px #0a1428c4;outline:3px solid var(--am);transition:all .25s;pointer-events:none}
+.tcard{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));background:#fff;border-radius:18px;padding:16px 16px 14px;box-shadow:0 18px 50px #0008;transition:top .25s}
+.tcard h3{font-size:19px;color:var(--az);margin:8px 0 6px}.tcard p{margin:0 0 6px;font-size:15px;color:var(--ink)}
+.tprog{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--mut)}.tprog span{flex:none}.tprog i{display:block;background:var(--am);border-radius:4px}
+.tprog .tr{flex:1;height:6px;background:#e4e9f1;border-radius:4px;overflow:hidden}.tprog i{height:100%}
 #sigc{width:100%;height:200px;border:2px dashed var(--li);border-radius:12px;touch-action:none;background:#fff}
 #print{display:none}
 @media print{
@@ -265,7 +275,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
   <img src="icon-192.png" alt="">
   <div class="brand">MasterDriver<b>360</b></div>
   <div class="sp"></div>
-  <button class="btn am sm inst" id="btnInst" hidden>Instalar app</button>
+  <button class="btn am sm inst" id="btnInst" hidden>Instalar</button>
   <div class="who" id="who"></div>
   <button class="iconbtn" id="btnSair" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button>
  </header>
@@ -282,7 +292,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -441,7 +451,7 @@ const mkItens = a => a.map(d => ({ id: uid(), d }));
 
 function base() {
  return {
-  cfg: { instrutor: 'Aldair Lopes da Silva', cargo: 'Instrutor Master Driver', empresa: 'Ápia', departamento: 'DEEQ/TREINAMENTO', obra: '', contrato: '', telefone: '', superiores: [], minTeorica: 70, minPratica: 70, validadeNR12: 0, cargaTeorica: 8, cargaPratica: 8, cargaAdicional: 4, usuario: '', senhaH: '', pinH: '', seq: {} },
+  cfg: { instrutor: 'Aldair Lopes da Silva', cargo: 'Instrutor Master Driver', empresa: 'Ápia', departamento: 'DEEQ/TREINAMENTO', obra: '', contrato: '', telefone: '', superiores: [], minTeorica: 70, minPratica: 70, validadeNR12: 0, bkAuto: true, bkUltimo: '', bkOnde: '', cargaTeorica: 8, cargaPratica: 8, cargaAdicional: 4, usuario: '', senhaH: '', pinH: '', seq: {} },
   ck: { branca: mkCk(CK_BRANCA), amarela: mkCk(CK_AMARELA) },
   opIt: { branca: mkItens(ITENS_OP_B), amarela: mkItens(ITENS_OP_A) }, catExtra: [], catOcultos: [],
   equip: [], prof: [], vist: [], aval: [], quest: [], op: [], falha: [], trein: [], dds: [], bib: [], reo: [], freio: []
@@ -467,8 +477,8 @@ const memBlobs = {};
 function abrirIDB() {
  return new Promise(res => {
   try {
-   const r = indexedDB.open('md360_arquivos', 1);
-   r.onupgradeneeded = () => r.result.createObjectStore('b');
+   const r = indexedDB.open('md360_arquivos', 2);
+   r.onupgradeneeded = () => { const db = r.result; ['b', 'bk', 'cfg'].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); }); };
    r.onsuccess = () => { idb = r.result; res(); };
    r.onerror = () => res();
   } catch (e) { res(); }
@@ -638,7 +648,7 @@ V.inicio = () => {
  const fa = D.falha.filter(f => f.status !== 'Encerrada' && ((f.prazo && diasAte(f.prazo) < 0) || f.gravidade === 'Crítica')).slice(0, 5);
  const h = new Date().getHours(), sd = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
  return `
- <section class="hero"><div><h2>${sd}, ${esc(D.cfg.instrutor.split(' ')[0] || 'instrutor')}</h2><p>${esc(D.cfg.cargo)}${D.cfg.empresa ? ' · ' + esc(D.cfg.empresa) : ''} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div></section>
+ <section class="hero"><div><h2>${sd}, ${esc(D.cfg.instrutor.split(' ')[0] || 'instrutor')}</h2><p>${esc(D.cfg.cargo)}${D.cfg.empresa ? ' · ' + esc(D.cfg.empresa) : ''} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="btn am sm" data-tour style="position:relative;z-index:2">${ic('eye', 18)}Tour do app</button></section>
  <div class="qa">
   <button data-go="vistF">${ic('check')}Nova vistoria</button>
   <button data-go="avalNova">${ic('exam')}Nova avaliação</button>
@@ -661,6 +671,7 @@ V.inicio = () => {
  <div class="tiles">${MENU.filter(m => m.v && m.v !== 'inicio').map(m => `<button class="tile" data-go="${m.v}"><i>${ic(m.i)}</i>${m.l}<small>${contagem(m.v)}</small></button>`).join('')}</div>`;
 };
 function contagem(v) { const n = { reo: D.reo, freio: D.freio, equip: D.equip, prof: D.prof, vist: D.vist, aval: D.aval, op: D.op, falha: D.falha, trein: D.trein, quest: D.quest, dds: D.dds, bib: D.bib }[v]; return n ? `${n.length} registro${n.length === 1 ? '' : 's'}` : ''; }
+V.inicio_init = () => { const b = $('[data-tour]'); if (b) b.onclick = iniciarTour; };
 V.consultar = () => head('Consultar', 'Equipamentos e profissionais cadastrados') + `<div class="tiles">
  <button class="tile" data-go="equip"><i>${ic('truck')}</i>Equipamentos<small>${contagem('equip')}</small></button>
  <button class="tile" data-go="prof"><i>${ic('users')}</i>Motoristas e operadores<small>${contagem('prof')}</small></button>
@@ -1721,7 +1732,9 @@ V.perfil = () => head('Perfil e configurações') + `
   <div class="grid" style="margin-top:12px"><div class="fld"><label for="sN">Nome</label><input id="sN" placeholder="Ex.: Supervisor João"></div><div class="fld"><label for="sZ">WhatsApp com DDD</label><input id="sZ" type="tel" inputmode="tel" placeholder="(14) 99999-9999"></div></div><button class="btn ln" id="sAdd">${ic('plus')}Adicionar contato</button></div>
  <div class="card"><h3>${ic('check')} Checklists de vistoria</h3><p class="muted" style="margin-top:0">Ajuste os itens de cada linha conforme o procedimento aprovado pela empresa.</p><div class="acts"><button class="btn ln" data-ck="branca">${ic('truck')}Linha branca (${D.ck.branca.length} itens)</button><button class="btn ln" data-ck="amarela">${ic('dig')}Linha amarela (${D.ck.amarela.length} itens)</button></div></div>
  <div class="card"><h3>${ic('eye')} Itens da operação assistida e da reorientação</h3><p class="muted" style="margin-top:0">A linha branca segue o formulário RA-067-039. A linha amarela começa com itens gerais: ajuste conforme o formulário da empresa.</p><div class="acts"><button class="btn ln" data-oi="branca">${ic('truck')}Linha branca (${D.opIt.branca.length} itens)</button><button class="btn ln" data-oi="amarela">${ic('dig')}Linha amarela (${D.opIt.amarela.length} itens)</button></div></div>
+ <div class="card"><h3>${ic('wheel')} Tutorial</h3><p class="muted" style="margin-top:0">Tour guiado pelo app, tela por tela.</p><button class="btn" id="tourP">${ic('eye')}Fazer o tour do app</button></div>
  <div class="card"><h3>${ic('dl')} Instalar como aplicativo</h3><p class="muted" style="margin-top:0">${instalado() ? 'O MasterDriver360 já está instalado neste aparelho.' : 'Coloque o MasterDriver360 na tela inicial do celular, do tablet ou do computador. Ele abre como app e funciona sem internet.'}</p>${instalado() ? '' : `<button class="btn am" id="insP">${ic('dl')}Instalar app</button>`}</div>
+ <div class="card"><h3>${ic('shield')} Backup automático a cada 24 horas</h3><div id="bkAutoC"></div></div>
  <div class="card"><h3>${ic('dl')} Backup e importação</h3><p class="muted" style="margin-top:0">Os dados ficam guardados neste aparelho. Faça backup com frequência — o arquivo abre em qualquer celular ou computador com o MasterDriver360.</p>
   <div class="acts"><button class="btn am" id="bkE">${ic('dl')}Exportar backup</button><button class="btn ln" id="bkI">${ic('ul')}Importar backup</button></div><div class="muted" id="bkInfo" style="margin-top:8px"></div></div>
  <div class="card"><h3>${ic('shield')} Segurança</h3><div class="acts"><button class="btn ln" id="segS">Trocar usuário e senha</button><button class="btn ln" id="segP">Trocar PIN</button><button class="btn ln" id="segX" style="color:var(--er)">Apagar todos os dados</button></div></div>
@@ -1734,7 +1747,9 @@ V.perfil_init = () => {
  $$('[data-ck]').forEach(b => b.onclick = async () => { if (await pedirPin('Editar checklist')) editarCk(b.dataset.ck); });
  $$('[data-oi]').forEach(b => b.onclick = async () => { if (await pedirPin('Editar itens')) editarCk(b.dataset.oi, 'op'); });
  blobAll().then(b => { const kb = Math.round((JSON.stringify(D).length + JSON.stringify(b).length) / 1024); $('#bkInfo').textContent = `Tamanho atual dos dados: ${kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'} · ${Object.keys(b).length} fotos/assinaturas`; });
- $('#bkE').onclick = exportar;
+ $('#bkE').onclick = () => fazerBackup(true);
+ $('#tourP').onclick = iniciarTour;
+ painelBackup();
  $('#insP') && ($('#insP').onclick = instalarApp);
  $('#bkI').onclick = async () => { if (await pedirPin('Importar backup')) { $('#fileImp').value = ''; $('#fileImp').click(); } };
  $('#segS').onclick = async () => {
@@ -1797,7 +1812,7 @@ function carregarCompat() { const b = base(); for (const k in b) if (D[k] === un
 
 /* ================= INÍCIO DO APP ================= */
 try { Object.defineProperty(window, '__md360', { get: () => D }); } catch (x) { }
-function entrar() { $('#login').style.display = 'none'; $('#app').style.display = 'block'; $('#who').innerHTML = `<b>${esc(D.cfg.instrutor)}</b><br>${esc(D.cfg.cargo)}`; const h = location.hash.slice(1); go(V[h] ? h : 'inicio'); }
+function entrar() { $('#login').style.display = 'none'; $('#app').style.display = 'block'; $('#who').innerHTML = `<b>${esc(D.cfg.instrutor)}</b><br>${esc(D.cfg.cargo)}`; const h = location.hash.slice(1); go(V[h] ? h : 'inicio'); setTimeout(verificarBackup, 2500); setTimeout(oferecerTour, 700); }
 $('#lgForm').onsubmit = async e => {
  e.preventDefault();
  if ($('#lgU').value.trim().toLowerCase() === D.cfg.usuario.toLowerCase() && await hash($('#lgS').value) === D.cfg.senhaH) {
@@ -1818,6 +1833,159 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
  if (s && s === D.cfg.senhaH.slice(0, 16)) entrar();
  if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (x) { } }
 })();
+
+/* ================= BACKUP AUTOMÁTICO (24 h) ================= */
+const BK_DIAS = 7, DIA = 864e5;
+const st = (n, m = 'readonly') => idb.transaction(n, m).objectStore(n);
+const req = r => new Promise(res => { r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+const nomeBk = () => `MasterDriver360-backup-${hoje()}.json`;
+const temPasta = () => typeof window.showDirectoryPicker === 'function';
+async function pacote(comArquivos = true) { return { app: 'MasterDriver360', versao: VERSAO, data: new Date().toISOString(), dados: D, arquivos: comArquivos ? await blobAll() : {} }; }
+async function copiaInterna() {
+ if (!idb) return;
+ try {
+  await req(st('bk', 'readwrite').put(JSON.stringify(await pacote(false)), hoje()));
+  const ks = (await req(st('bk').getAllKeys())) || [];
+  ks.sort().slice(0, -BK_DIAS).forEach(k => st('bk', 'readwrite').delete(k));
+ } catch (e) { }
+}
+async function pastaHandle() { if (!idb || !temPasta()) return null; try { return await req(st('cfg').get('pasta')); } catch (e) { return null; } }
+async function escolherPasta() {
+ try {
+  const h = await window.showDirectoryPicker({ id: 'md360', mode: 'readwrite', startIn: 'documents' });
+  await req(st('cfg', 'readwrite').put(h, 'pasta'));
+  toast('Pasta escolhida: ' + h.name); await fazerBackup(true); painelBackup();
+ } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível usar essa pasta'); }
+}
+async function gravarPasta(h, txt, gesto) {
+ let p = await h.queryPermission({ mode: 'readwrite' });
+ if (p !== 'granted' && gesto) p = await h.requestPermission({ mode: 'readwrite' });
+ if (p !== 'granted') return null;
+ const f = await h.getFileHandle(nomeBk(), { create: true }), w = await f.createWritable();
+ await w.write(txt); await w.close(); return true;
+}
+function baixarArquivo(txt) {
+ const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+ const a = document.createElement('a'); a.href = url; a.download = nomeBk(); document.body.appendChild(a); a.click(); a.remove();
+ setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+/* gesto = o usuário tocou em um botão (o navegador exige isso para pedir permissão ou abrir o compartilhar) */
+async function fazerBackup(gesto) {
+ await copiaInterna();
+ const txt = JSON.stringify(await pacote(true));
+ let onde = '';
+ try {
+  const h = await pastaHandle();
+  if (h) { const ok = await gravarPasta(h, txt, gesto); if (ok) onde = 'pasta ' + h.name; else if (!gesto) { barraBackup(); return false; } }
+  if (!onde && ehIOS()) {
+   if (!gesto) { barraBackup(); return false; }
+   const file = new File([txt], nomeBk(), { type: 'application/json' });
+   if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Backup MasterDriver360' }); onde = 'Arquivos do iPhone/iPad'; }
+   else { baixarArquivo(txt); onde = 'Arquivos (Downloads)'; }
+  }
+  if (!onde) { baixarArquivo(txt); onde = 'Downloads do aparelho'; }
+ } catch (e) { if (e && e.name === 'AbortError') { toast('Backup cancelado'); return false; } if (!gesto) { barraBackup(); return false; } toast('Não foi possível salvar o arquivo'); return false; }
+ D.cfg.bkUltimo = new Date().toISOString(); D.cfg.bkOnde = onde; salvar();
+ $('#bkBar')?.remove(); toast('Backup salvo em ' + onde);
+ if (ST.v === 'perfil') painelBackup();
+ return true;
+}
+const temDados = () => D.equip.length || D.prof.length || D.vist.length || D.aval.length || D.op.length;
+async function verificarBackup() {
+ if (D.cfg.bkAuto === false || !temDados()) return;
+ const u = D.cfg.bkUltimo ? Date.parse(D.cfg.bkUltimo) : 0;
+ if (Date.now() - u < DIA) return;
+ await fazerBackup(false);
+}
+function barraBackup() {
+ if ($('#bkBar')) return;
+ const b = document.createElement('div'); b.id = 'bkBar';
+ b.innerHTML = `<span>${ic('shield', 20)} Backup diário pendente</span><button class="btn am sm" type="button">Salvar agora</button><button class="iconbtn" type="button" aria-label="Depois">×</button>`;
+ document.body.appendChild(b);
+ $('button.btn', b).onclick = () => fazerBackup(true);
+ $('.iconbtn', b).onclick = () => b.remove();
+}
+async function painelBackup() {
+ const el = $('#bkAutoC'); if (!el) return;
+ const h = await pastaHandle();
+ let copias = []; try { copias = idb ? ((await req(st('bk').getAllKeys())) || []).sort().reverse() : []; } catch (e) { }
+ const u = D.cfg.bkUltimo ? new Date(D.cfg.bkUltimo) : null;
+ const como = h ? `Salva sozinho na pasta <b>${esc(h.name)}</b> deste computador.` : ehIOS() ? 'No iPhone/iPad a Apple exige um toque: uma vez por dia aparece o aviso "Backup diário pendente". Toque em Salvar agora e escolha <b>Salvar em Arquivos</b>.' : temPasta() ? 'Salva o arquivo na pasta <b>Downloads</b>. Se quiser, escolha uma pasta fixa.' : 'Salva o arquivo na pasta <b>Downloads</b> do celular, uma vez por dia, quando o app é aberto.';
+ el.innerHTML = `<label class="chk"><input type="checkbox" id="bkA" ${D.cfg.bkAuto !== false ? 'checked' : ''}> Fazer backup automático a cada 24 horas</label>
+ <p class="muted" style="margin:4px 0 10px">${como} O app confere quando é aberto e a cada 30 minutos enquanto está aberto.</p>
+ <div class="kv" style="margin-bottom:10px"><div><small>Último backup</small>${u ? `${u.toLocaleDateString('pt-BR')} ${pad(u.getHours())}:${pad(u.getMinutes())}` : 'Ainda não foi feito'}</div><div><small>Onde</small>${esc(D.cfg.bkOnde || '—')}</div></div>
+ <div class="acts"><button class="btn am" id="bkN">${ic('dl')}Fazer backup agora</button>${temPasta() ? `<button class="btn ln" id="bkP">${ic('folder')}${h ? 'Trocar pasta' : 'Escolher pasta fixa'}</button>` : ''}</div>
+ <h3 style="margin-top:16px;font-size:16px">Cópias guardadas no próprio app (últimos ${BK_DIAS} dias)</h3>
+ <p class="muted" style="margin-top:0">Servem para voltar os dados de um dia anterior. Não substituem o arquivo no aparelho: se o navegador for limpo, elas também somem.</p>
+ <div class="list">${copias.map(k => `<div class="row" style="cursor:default"><div class="mn"><div class="t">${fd(k)}</div><div class="s">Registros e cadastros</div></div><button class="btn ln sm" data-rk="${esc(k)}">Restaurar</button></div>`).join('') || '<div class="muted">Nenhuma cópia ainda.</div>'}</div>`;
+ $('#bkA').onchange = e => { D.cfg.bkAuto = e.target.checked; salvar(); toast(e.target.checked ? 'Backup automático ligado' : 'Backup automático desligado'); };
+ $('#bkN').onclick = () => fazerBackup(true);
+ $('#bkP') && ($('#bkP').onclick = escolherPasta);
+ $$('[data-rk]').forEach(b => b.onclick = async () => {
+  const k = b.dataset.rk;
+  if (!(await pedirPin('Restaurar cópia')) || !(await perguntar(`Voltar os dados para a cópia de ${fd(k)}? O que foi lançado depois dessa data será perdido.`, 'Restaurar', 1))) return;
+  try {
+   const p = JSON.parse(await req(st('bk').get(k)));
+   const login = { usuario: D.cfg.usuario, senhaH: D.cfg.senhaH, pinH: D.cfg.pinH };
+   D = p.dados; carregarCompat(); Object.assign(D.cfg, login); salvar(); toast('Dados restaurados de ' + fd(k)); go('inicio');
+  } catch (e) { toast('Não foi possível restaurar essa cópia'); }
+ });
+}
+setInterval(() => { if ($('#app').style.display === 'block') verificarBackup(); }, 30 * 60e3);
+
+/* ================= TOUR GUIADO ================= */
+const TOUR = [
+ ['inicio', '.hero', 'Bem-vindo ao MasterDriver360', 'Este é o seu painel. Tudo o que você fazia no papel agora fica aqui: vistorias, avaliações, NR12, operação assistida, reorientação, freio a frio e manutenção.'],
+ ['inicio', '.qa', 'Atalhos do dia a dia', 'Os três botões grandes abrem direto o que você mais usa: Nova vistoria, Nova avaliação e Operação assistida.'],
+ ['inicio', '.kpis', 'Números do mês', 'Aqui aparecem vistorias, conformidade, avaliações, NR12 emitidas e falhas abertas. Toque em um número para abrir a lista dele.'],
+ ['inicio', '#bnav|#side', 'Como navegar', 'Use o menu para ir a qualquer módulo. No celular, o botão amarelo Novo abre a lista de tudo o que dá para registrar.'],
+ ['equip', '#segAb', 'Equipamentos: frota e catálogo', 'Em Frota ficam as suas unidades, com nº de frota/TAG e placa. No Catálogo estão os modelos da linha branca e da linha amarela, separados por marca.'],
+ ['equipF', '#pick', 'Cadastrar uma unidade', 'Toque em Escolher modelo do catálogo, digite parte do nome (ex.: 4144, FMX, 777) e depois informe frota/TAG e placa. Modelo novo entra no catálogo sozinho.'],
+ ['prof', '.ph .btn', 'Motoristas e operadores', 'Cadastre nome, matrícula, função e data de admissão. Na ficha de cada um aparece a trilha: teórica, prática e as NR12 de cada equipamento.'],
+ ['avalNova', '.tiles', 'Avaliações e NR12', 'Escolha Teórica (prova do treinamento), Prática (NR12 inicial) ou NR12 de outro equipamento (prática de 4h para um modelo novo).'],
+ ['avalT', '#tMo', 'Avaliação teórica', 'Aplique a prova pelo banco de questões ou só lance os acertos da prova feita no papel. O app calcula a porcentagem e aprova a partir do mínimo configurado.'],
+ ['avalP', '#pCr', 'Avaliação prática', 'Dê nota de 0 a 4 em cada critério. Falha crítica reprova direto. Aprovado, a NR12 daquele modelo entra sozinha no cadastro do motorista e o certificado fica pronto.'],
+ ['quest', '#qImp', 'Banco de questões', 'Cadastre as questões da prova uma a uma ou cole várias de uma vez, com as alternativas a) b) c) d) e a linha Resposta.'],
+ ['vistF', '#vCk|#main .card', 'Vistoria com checklist', 'Selecione o equipamento e marque C, NC, NA ou NV. O botão Marcar pendentes como C economiza tempo: depois é só tocar nos itens com problema. Item crítico com problema impede o Apto.'],
+ ['opF', '#oIt|#main .card', 'Operação assistida', 'Os 47 itens do formulário RA-067-039. Toque em Não conhece, Parcial ou Satisfatório e a necessidade de treinamento se marca sozinha. Os atalhos marcam Não se aplica de uma vez.'],
+ ['reoF', '#rIt|#main .card', 'Reorientação na operação', 'Marque com X o que foi treinado. Abrindo pela operação assistida, os itens que precisam de treinamento já vêm marcados.'],
+ ['freioF', '#fDg', 'Temperatura freio a frio', 'Escolha o equipamento e digite a temperatura de cada roda no desenho. O app mostra a maior temperatura e a maior diferença entre os lados.'],
+ ['falha', '.ph', 'Falhas e manutenção', 'Os itens NC da vistoria viram falhas automaticamente. Acompanhe prazo e situação, encerre com a evidência e gere o relatório de manutenção da frota.'],
+ ['trein', '.ph', 'Treinamentos e DDS', 'Registre turmas com carga horária e presença. Em Segurança DDS/DDC ficam os diálogos de segurança com a lista de participantes.'],
+ ['rel', '#sgP', 'Relatórios e indicadores', 'Escolha o período e veja conformidade, aprovações, NR12 emitidas e itens com mais necessidade de treinamento. Os relatórios prontos saem com um toque.'],
+ ['perfil', '#supL', 'Enviar para o superior', 'Cadastre aqui o WhatsApp dos seus superiores. Todo registro tem os botões Imprimir/PDF e WhatsApp, que manda o resumo direto para eles.'],
+ ['perfil', '#bkAutoC', 'Backup automático', 'A cada 24 horas o app salva uma cópia dos dados no aparelho. Guarde esse arquivo: com ele você abre tudo em outro celular ou computador, em Importar backup.'],
+ ['perfil', '#insP|#bkAutoC', 'Pronto para usar', 'Instale o app na tela inicial para abrir pelo ícone, mesmo sem internet. Você pode refazer este tour quando quiser em Perfil ou no Início.']
+];
+let tourI = -1;
+function iniciarTour() { D.cfg.tourVisto = true; salvar(); tourI = 0; passoTour(); }
+function sairTour() { tourI = -1; $('#tour')?.remove(); window.removeEventListener('resize', posTour); window.removeEventListener('scroll', posTour); go('inicio'); }
+function alvoTour() { const sels = TOUR[tourI][1].split('|'); for (const s of sels) { const el = $(s); if (el && el.getClientRects().length && el.offsetParent !== null) return el; } return $('#main'); }
+function passoTour() {
+ const [v, , t, txt] = TOUR[tourI];
+ fechar(); go(v);
+ let o = $('#tour');
+ if (!o) { o = document.createElement('div'); o.id = 'tour'; o.innerHTML = '<div class="tspot"></div><div class="tcard" role="dialog" aria-live="polite"></div>'; document.body.appendChild(o); window.addEventListener('resize', posTour); window.addEventListener('scroll', posTour, { passive: true }); }
+ $('.tcard', o).innerHTML = `<div class="tprog"><span>${tourI + 1} de ${TOUR.length}</span><div class="tr"><i style="width:${(tourI + 1) / TOUR.length * 100}%"></i></div></div><h3>${esc(t)}</h3><p>${esc(txt)}</p>
+ <div class="acts"><button class="btn ln sm" id="tX">Sair do tour</button><span style="flex:1"></span>${tourI ? '<button class="btn ln sm" id="tV">Voltar</button>' : ''}<button class="btn am sm" id="tP">${tourI === TOUR.length - 1 ? 'Concluir' : 'Próximo'}</button></div>`;
+ $('#tX').onclick = sairTour; $('#tV') && ($('#tV').onclick = () => { tourI--; passoTour(); });
+ $('#tP').onclick = () => { if (tourI === TOUR.length - 1) { sairTour(); toast('Tour concluído. Bom trabalho!'); } else { tourI++; passoTour(); } };
+ setTimeout(() => { const el = alvoTour(); if (el.id !== 'bnav' && el.id !== 'side') { const r = el.getBoundingClientRect(); window.scrollTo(0, Math.max(0, window.scrollY + r.top - 76)); } posTour(); $('#tP')?.focus(); }, 60);
+}
+function posTour() {
+ if (tourI < 0) return; const o = $('#tour'); if (!o) return;
+ const el = alvoTour(), r = el.getBoundingClientRect(), vh = innerHeight, p = 6;
+ const top = Math.max(r.top - p, 4), bot = Math.min(r.bottom + p, vh - 4);
+ Object.assign($('.tspot', o).style, { left: Math.max(r.left - p, 4) + 'px', top: top + 'px', width: Math.min(r.width + 2 * p, innerWidth - 8) + 'px', height: Math.max(bot - top, 30) + 'px' });
+ const card = $('.tcard', o), ch = card.offsetHeight, emBaixo = r.top + r.height / 2 < vh / 2;
+ card.style.top = emBaixo ? Math.min(bot + 12, vh - ch - 10) + 'px' : Math.max(10, top - ch - 12) + 'px';
+}
+function oferecerTour() {
+ if (D.cfg.tourVisto) return;
+ modal(`<h3>${ic('wheel')} Primeira vez por aqui?</h3><p>Faça um tour rápido: em 21 passos o app mostra onde fica cada coisa e como trocar o papel pelo celular.</p><div class="acts end"><button class="btn ln" id="tNo">Agora não</button><button class="btn am" id="tSi">Fazer o tour</button></div>`);
+ $('#tNo').onclick = () => { D.cfg.tourVisto = true; salvar(); fechar(); toast('O tour fica em Perfil e no Início'); };
+ $('#tSi').onclick = iniciarTour;
+}
 }
 
 </script>
