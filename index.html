@@ -85,6 +85,7 @@ main{padding:20px max(3vw,14px) 110px;max-width:1180px;width:100%}
 .fld.full{grid-column:1/-1}
 input,select,textarea{width:100%;min-height:46px;border:2px solid var(--li);border-radius:11px;padding:10px 12px;background:#fff;font-size:16px}
 textarea{min-height:90px;resize:vertical}
+input.pick{cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2324497f' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:40px}
 input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
 .chk input{width:24px;height:24px;min-height:0;accent-color:var(--az)}
@@ -324,7 +325,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.3.0';
+const VERSAO = '1.3.1';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -770,6 +771,33 @@ function novoModelo() {
  ${dl('dNM', marcasDe(''))}${dl('dNC', [...catsDe('', ''), ...CAT_B, ...CAT_A])}<div class="acts end"><button class="btn ln" id="nmX">Cancelar</button><button class="btn am" id="nmS">Adicionar</button></div>`);
  $('#nmX').onclick = fechar;
  $('#nmS').onclick = () => { const r = addCatalogo($('#nmL').value, $('#nmM').value.trim(), $('#nmC').value.trim(), $('#nmO').value.trim()); if (!$('#nmM').value.trim() || !$('#nmO').value.trim()) return toast('Informe marca e modelo'); if (!r) return toast('Esse modelo já está no catálogo'); salvar(); fechar(); toast('Modelo adicionado'); abaEq = 'cat'; go('equip'); };
+}
+/* Seletor de modelo próprio do app (a lista de sugestões do navegador não aparece em muitos Android) */
+function pickModelo(cb, op = {}) {
+ let lin = op.linha || '';
+ const frota = D.equip.map(e => ({ k: 'e:' + e.id, l: e.linha, m: e.marca, mo: e.modelo, c: 'Frota ' + (e.frota || '') + (e.placa ? ' · ' + e.placa : ''), fr: 1 }));
+ const draw = q => {
+  const t = q.trim().toLowerCase(), pass = x => (!lin || x.l === lin) && (!t || `${x.m} ${x.mo} ${x.c}`.toLowerCase().includes(t));
+  const fr = frota.filter(pass), cat = catalogo().filter(pass).slice(0, 120);
+  const row = x => `<div class="row" data-k="${esc(x.k)}"><div class="mn"><div class="t">${esc(x.m)} ${esc(x.mo)}</div><div class="s">${esc(x.c)}</div></div><span class="tag ${x.l === 'amarela' ? 't-wa' : 't-az'}">${x.l === 'amarela' ? 'Amarela' : 'Branca'}</span></div>`;
+  const exato = [...frota, ...catalogo()].some(x => nomeModelo(x).toLowerCase() === t || x.mo.toLowerCase() === t);
+  const livre = q.trim() && !exato ? `<div class="row" data-livre="1" style="border-left-color:var(--am);margin-top:10px"><div class="mn"><div class="t">Usar “${esc(q.trim())}”</div><div class="s">Modelo que não está na lista</div></div>${ic('plus')}</div>` : '';
+  $('#pmL').innerHTML = ((fr.length || cat.length) ? '' : livre) +
+   (fr.length ? `<div class="muted" style="font-weight:800;margin:6px 2px">Frota cadastrada</div>${fr.map(row).join('')}` : '') +
+   (cat.length ? `<div class="muted" style="font-weight:800;margin:10px 2px 6px">Catálogo de modelos</div>${cat.map(row).join('')}` : '') + ((fr.length || cat.length) ? livre : '') || '<div class="muted">Digite o nome do modelo.</div>';
+  $$('#pmL [data-k]').forEach(r => r.onclick = () => { const x = [...frota, ...catalogo()].find(y => y.k === r.dataset.k); fechar(); cb(nomeModelo(x), x); });
+  const lv = $('#pmL [data-livre]'); if (lv) lv.onclick = () => { fechar(); cb(q.trim(), null); };
+ };
+ modal(`<h3>${ic('truck')} Escolher modelo do veículo</h3><div class="seg" id="pmS" style="margin-bottom:10px">${[['', 'Todas'], ['branca', 'Linha branca'], ['amarela', 'Linha amarela']].map(([v, l]) => `<button type="button" data-v="${v}" class="${lin === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+ <div class="fld"><input id="pmQ" type="search" placeholder="Digite: 4144, FMX, 777, PC200…" value="${esc(op.valor || '')}" autocomplete="off"></div><div class="list" id="pmL" style="max-height:52vh;overflow:auto"></div>`);
+ $('#pmQ').oninput = e => draw(e.target.value);
+ $('#pmS').onclick = e => { const b = e.target.closest('button'); if (!b) return; lin = b.dataset.v; $$('#pmS button').forEach(x => x.classList.toggle('on', x === b)); draw($('#pmQ').value); };
+ draw(op.valor || ''); setTimeout(() => $('#pmQ')?.focus(), 80);
+}
+function campoModelo(sel, aoEscolher) {
+ const el = $(sel); if (!el) return;
+ el.removeAttribute('list'); el.readOnly = true; el.classList.add('pick'); if (!el.value) el.placeholder = 'Toque para escolher o modelo';
+ el.onclick = () => pickModelo((v, x) => { el.value = v; aoEscolher && aoEscolher(v, x); el.dispatchEvent(new Event('change')); }, { valor: '' });
 }
 function escolherModelo(linha, cb) {
  let lin = linha || '';
@@ -1236,7 +1264,7 @@ V.avalP_init = () => {
   el.innerHTML = AP.cat === 'inicial' && !teoricaOk(p.id) ? `<b style="color:var(--er)">Atenção: ${esc(p.nome)} ainda não foi aprovado na prova teórica.</b>` : (p.nr12 || []).length ? `Já tem NR12 em: ${p.nr12.map(n => esc(n.modelo)).join(', ')}` : '';
  };
  segUI('#pCat', ['Primeira habilitação', 'Outro veículo'], AP.cat === 'inicial' ? 'Primeira habilitação' : 'Outro veículo', v => { AP.cat = v === 'Outro veículo' ? 'adicional' : 'inicial'; aviso(); });
- $('#pP').onchange = aviso; aviso();
+ $('#pP').onchange = aviso; aviso(); campoModelo('#pM');
  const calc = () => {
   AP.falhaCrit = $('#pFc').checked; $('#pFdW').hidden = !AP.falhaCrit;
   const ok = AP.notas.every(n => n !== null); AP.total = AP.notas.reduce((s, n) => s + (n || 0), 0);
@@ -1289,7 +1317,7 @@ V.avalN = pid => {
 V.avalN_init = () => {
  if (!$('#nSv')) return; const N = { res: '', assin: '', assinI: '' };
  const aviso = () => { const pid = $('#nP').value; if (!pid) return $('#nAv').innerHTML = ''; const pp = praticaPendente(pid); if (pp && !$('#nM').value) $('#nM').value = pp.modelo; $('#nAv').innerHTML = pp ? `Prática aprovada em ${fd(pp.data)} no ${esc(pp.modelo)}.` : '<b style="color:var(--er)">Este motorista não tem prática aprovada aguardando treinamento.</b>'; };
- $('#nP').onchange = aviso; aviso();
+ $('#nP').onchange = aviso; aviso(); campoModelo('#nM');
  segUI('#nRes', ['Concluído', 'Não concluído'], '', v => N.res = v);
  sigUI('#nSg', () => N.assin, v => N.assin = v, 'Assinatura do motorista');
  sigUI('#nSi', () => N.assinI, v => N.assinI = v, 'Assinatura do instrutor');
@@ -1351,6 +1379,7 @@ function ligarPessoa(pre, onLinha) {
  $('#' + pre + 'P').onchange = () => { const p = P($('#' + pre + 'P').value); if (!p) return; if (p.funcao) $('#' + pre + 'Fu').value = p.funcao; if (p.admissao) $('#' + pre + 'Ad').value = p.admissao; };
  $('#' + pre + 'E').onchange = () => { const e = E($('#' + pre + 'E').value); if (!e) return; $('#' + pre + 'M').value = `${e.marca} ${e.modelo}`; if (e.local && !$('#' + pre + 'Ob').value) $('#' + pre + 'Ob').value = e.local; onLinha && onLinha(e.linha); };
  if ($('#' + pre + 'P').value && !$('#' + pre + 'Fu').value) $('#' + pre + 'P').onchange();
+ campoModelo('#' + pre + 'M', (v, x) => { if (x && x.l && onLinha) onLinha(x.l); });
 }
 const lerPessoa = (pre, o) => Object.assign(o, { profId: $('#' + pre + 'P').value, funcao: $('#' + pre + 'Fu').value.trim(), admissao: $('#' + pre + 'Ad').value, equipId: $('#' + pre + 'E').value, modelo: $('#' + pre + 'M').value.trim(), data: $('#' + pre + 'D').value || hoje(), obra: $('#' + pre + 'Ob').value.trim() });
 V.opF = arg => {
@@ -1549,6 +1578,7 @@ V.freioF_init = () => {
  const resumo = () => { const { mx } = resumoFreio(FR); const m = freioMax(FR); $('#fRs').innerHTML = m === null ? 'Preencha as temperaturas medidas.' : `Maior temperatura: <b>${m} °C</b>${mx ? ` · Maior diferença entre lados: <b>${mx.d.toFixed(1).replace('.0', '')} °C</b> no eixo ${mx.e}` : ''}`; };
  segUI('#fEx', ['2', '3', '4', '5'], String(FR.eixos), v => { FR.eixos = +v; draw(); });
  $('#fDg').oninput = e => { if (e.target.dataset.t) { FR.t[e.target.dataset.t] = e.target.value.trim(); resumo(); } };
+ campoModelo('#fMo', (v, x) => { if (x) { $('#fMa').value = x.m; $('#fMo').value = x.mo; if (x.fr) { const e = E(x.k.slice(2)); if (e) { $('#fE').value = e.id; $('#fTg').value = e.frota || ''; } } } });
  $('#fE').onchange = () => { const e = E($('#fE').value); if (!e) return; $('#fMa').value = e.marca || ''; $('#fMo').value = e.modelo || ''; $('#fTg').value = e.frota || ''; if (e.local) $('#fOb').value = e.local; };
  sigUI('#fSg', () => FR.assin, v => FR.assin = v, 'Assinatura do motorista');
  sigUI('#fSi', () => FR.assinI, v => FR.assinI = v, 'Assinatura do instrutor');
@@ -1629,6 +1659,7 @@ V.pneuF_init = () => {
  $('#nPn').onclick = e => { const b = e.target.closest('.pc'); if (!b) return; const k = b.closest('.pn').dataset.pos, v = PN.p[k] = PN.p[k] || { d: [] }; v.d = v.d || []; const c = b.dataset.c, i = v.d.indexOf(c); if (i >= 0) v.d.splice(i, 1); else v.d.push(c); b.classList.toggle('on', i < 0); diag(); };
  $('#nPn').oninput = e => { const t = e.target; if (t.dataset.tq) PN.tq[t.dataset.tq] = t.value.trim(); else if (t.dataset.f) { const k = t.closest('.pn').dataset.pos; (PN.p[k] = PN.p[k] || { d: [] })[t.dataset.f] = t.value.trim(); } };
  $('#nDg').onclick = e => { const g = e.target.closest('[data-pp]'); if (!g) return; const el = $('#pn_' + g.dataset.pp); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900); } };
+ campoModelo('#nTi', (v, x) => { if (x?.fr) { const e = E(x.k.slice(2)); if (e) { $('#nE').value = e.id; $('#nTg').value = e.frota || ''; } } });
  $('#nE').onchange = () => { const e = E($('#nE').value); if (!e) return; $('#nTg').value = e.frota || ''; $('#nTi').value = `${e.marca} ${e.modelo}`; if (e.medidor) $(e.linha === 'amarela' ? '#nHo' : '#nKm').value = e.medidor; };
  $('#r3h').onclick = () => { const d = new Date(`${$('#nEd').value || hoje()}T${$('#nSh').value || $('#nEh').value || agoraHora()}`); d.setHours(d.getHours() + 3); $('#rDt').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; $('#rHr').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
  sigUI('#nSgE', () => PN.assinE, v => PN.assinE = v, 'Assinatura do executor');
@@ -1932,9 +1963,8 @@ V.perfil = () => head('Perfil e configurações') + `
  <div class="card"><h3>${ic('eye')} Itens da operação assistida e da reorientação</h3><p class="muted" style="margin-top:0">A linha branca segue o formulário RA-067-039. A linha amarela começa com itens gerais: ajuste conforme o formulário da empresa.</p><div class="acts"><button class="btn ln" data-oi="branca">${ic('truck')}Linha branca (${D.opIt.branca.length} itens)</button><button class="btn ln" data-oi="amarela">${ic('dig')}Linha amarela (${D.opIt.amarela.length} itens)</button></div></div>
  <div class="card"><h3>${ic('wheel')} Tutorial</h3><p class="muted" style="margin-top:0">Tour guiado pelo app, tela por tela.</p><button class="btn" id="tourP">${ic('eye')}Fazer o tour do app</button></div>
  <div class="card"><h3>${ic('dl')} Instalar como aplicativo</h3><p class="muted" style="margin-top:0">${instalado() ? 'O MasterDriver360 já está instalado neste aparelho.' : 'Coloque o MasterDriver360 na tela inicial do celular, do tablet ou do computador. Ele abre como app e funciona sem internet.'}</p>${instalado() ? '' : `<button class="btn am" id="insP">${ic('dl')}Instalar app</button>`}</div>
- <div class="card"><h3>${ic('shield')} Backup automático a cada 24 horas</h3><div id="bkAutoC"></div></div>
- <div class="card"><h3>${ic('dl')} Backup e importação</h3><p class="muted" style="margin-top:0">Os dados ficam guardados neste aparelho. Faça backup com frequência — o arquivo abre em qualquer celular ou computador com o MasterDriver360.</p>
-  <div class="acts"><button class="btn am" id="bkE">${ic('dl')}Exportar backup</button><button class="btn ln" id="bkI">${ic('ul')}Importar backup</button></div><div class="muted" id="bkInfo" style="margin-top:8px"></div></div>
+ <div class="card"><h3>${ic('shield')} Backup</h3><p class="muted" style="margin-top:0">Os dados ficam guardados neste aparelho. O arquivo de backup abre tudo em outro celular ou computador com o MasterDriver360.</p><div id="bkAutoC"></div>
+  <div class="acts" style="margin-top:12px"><button class="btn ln" id="bkI">${ic('ul')}Importar backup</button></div><div class="muted" id="bkInfo" style="margin-top:8px"></div></div>
  <div class="card"><h3>${ic('shield')} Segurança</h3><div class="acts"><button class="btn ln" id="segS">Trocar usuário e senha</button><button class="btn ln" id="segP">Trocar PIN</button><button class="btn ln" id="segX" style="color:var(--er)">Apagar todos os dados</button></div></div>
  <p class="muted" style="text-align:center">MasterDriver360 v${VERSAO} · WC — Desenvolvimento de Software</p>`;
 V.perfil_init = () => {
@@ -1945,7 +1975,6 @@ V.perfil_init = () => {
  $$('[data-ck]').forEach(b => b.onclick = async () => { if (await pedirPin('Editar checklist')) editarCk(b.dataset.ck); });
  $$('[data-oi]').forEach(b => b.onclick = async () => { if (await pedirPin('Editar itens')) editarCk(b.dataset.oi, 'op'); });
  blobAll().then(b => { const kb = Math.round((JSON.stringify(D).length + JSON.stringify(b).length) / 1024); $('#bkInfo').textContent = `Tamanho atual dos dados: ${kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'} · ${Object.keys(b).length} fotos/assinaturas`; });
- $('#bkE').onclick = () => fazerBackup(true);
  $('#tourP').onclick = iniciarTour;
  painelBackup();
  $('#insP') && ($('#insP').onclick = instalarApp);
@@ -2109,7 +2138,7 @@ async function painelBackup() {
  let copias = []; try { copias = idb ? ((await req(st('bk').getAllKeys())) || []).sort().reverse() : []; } catch (e) { }
  const u = D.cfg.bkUltimo ? new Date(D.cfg.bkUltimo) : null;
  const como = h ? `Salva sozinho na pasta <b>${esc(h.name)}</b> deste computador.` : ehIOS() ? 'No iPhone/iPad a Apple exige um toque: uma vez por dia aparece o aviso "Backup diário pendente". Toque em Salvar agora e escolha <b>Salvar em Arquivos</b>.' : temPasta() ? 'Salva o arquivo na pasta <b>Downloads</b>. Se quiser, escolha uma pasta fixa.' : 'Salva o arquivo na pasta <b>Downloads</b> do celular, uma vez por dia, quando o app é aberto.';
- el.innerHTML = `<label class="chk"><input type="checkbox" id="bkA" ${D.cfg.bkAuto !== false ? 'checked' : ''}> Fazer backup automático a cada 24 horas</label>
+ el.innerHTML = `<label class="chk"><input type="checkbox" id="bkA" ${D.cfg.bkAuto !== false ? 'checked' : ''}> <b>Backup automático a cada 24 horas</b></label>
  <p class="muted" style="margin:4px 0 10px">${como} O app confere quando é aberto e a cada 30 minutos enquanto está aberto.</p>
  <div class="kv" style="margin-bottom:10px"><div><small>Último backup</small>${u ? `${u.toLocaleDateString('pt-BR')} ${pad(u.getHours())}:${pad(u.getMinutes())}` : 'Ainda não foi feito'}</div><div><small>Onde</small>${esc(D.cfg.bkOnde || '—')}</div></div>
  <div class="acts"><button class="btn am" id="bkN">${ic('dl')}Fazer backup agora</button>${temPasta() ? `<button class="btn ln" id="bkP">${ic('folder')}${h ? 'Trocar pasta' : 'Escolher pasta fixa'}</button>` : ''}</div>
