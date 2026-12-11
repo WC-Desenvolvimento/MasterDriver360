@@ -140,6 +140,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 .tile i{width:42px;height:42px;border-radius:12px;background:#e4ecf8;display:grid;place-items:center;color:var(--az3)}
 .tile small{font-weight:600;color:var(--mut);font-size:12px}
 .alerts .row{cursor:pointer}
+.tile i{font-style:normal;font-weight:900;font-size:20px}
+.adv{display:inline-flex;align-items:center;gap:4px;background:var(--c);color:#fff;font-weight:900;font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.advbox{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px;border:3px solid var(--c);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--c) 10%,#fff)}
+.advbox>div:nth-child(2){flex:1 1 140px}.advbox .btn{margin-left:auto}.advn{width:58px;height:58px;border-radius:50%;background:var(--c);color:#fff;font-size:30px;font-weight:900;display:grid;place-items:center;flex:none}
+.trilha{display:flex;flex-direction:column;gap:0;margin-bottom:6px}
+.tp{display:flex;gap:12px;align-items:flex-start;position:relative;padding-bottom:14px}
+.tp:not(:last-child)::before{content:"";position:absolute;left:19px;top:40px;bottom:2px;width:3px;background:#e4e9f1;border-radius:2px}
+.tp.ok:not(:last-child)::before{background:var(--ok)}
+.tp .tb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#e4e9f1;color:var(--mut);flex:none;font-size:17px}
+.tp.ok .tb{background:var(--ok);color:#fff}.tp.er .tb{background:var(--er);color:#fff}.tp.at .tb{background:var(--am);color:var(--az);box-shadow:0 0 0 5px #ffc21a40}
+.tp .tt{padding-top:8px}
 </style>
 
 <style>
@@ -289,10 +300,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <div id="print"></div>
 <input type="file" id="fileImp" accept=".json,application/json" hidden>
 <input type="file" id="fileFoto" accept="image/*" multiple hidden>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.1.0';
+const VERSAO = '1.2.0';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -451,7 +463,7 @@ const mkItens = a => a.map(d => ({ id: uid(), d }));
 
 function base() {
  return {
-  cfg: { instrutor: 'Aldair Lopes da Silva', cargo: 'Instrutor Master Driver', empresa: 'Ápia', departamento: 'DEEQ/TREINAMENTO', obra: '', contrato: '', telefone: '', superiores: [], minTeorica: 70, minPratica: 70, validadeNR12: 0, bkAuto: true, bkUltimo: '', bkOnde: '', cargaTeorica: 8, cargaPratica: 8, cargaAdicional: 4, usuario: '', senhaH: '', pinH: '', seq: {} },
+  cfg: { instrutor: 'Aldair Lopes da Silva', cargo: 'Instrutor Master Driver', empresa: 'Ápia', departamento: 'DEEQ/TREINAMENTO', obra: '', contrato: '', telefone: '', superiores: [], minTeorica: 70, minPratica: 70, validadeNR12: 0, bkAuto: true, bkUltimo: '', bkOnde: '', cargaTeorica: 8, cargaPratica: 2, cargaAdicional: 4, cargaTreino: 8, fluxo2: true, usuario: '', senhaH: '', pinH: '', seq: {} },
   ck: { branca: mkCk(CK_BRANCA), amarela: mkCk(CK_AMARELA) },
   opIt: { branca: mkItens(ITENS_OP_B), amarela: mkItens(ITENS_OP_A) }, catExtra: [], catOcultos: [],
   equip: [], prof: [], vist: [], aval: [], quest: [], op: [], falha: [], trein: [], dds: [], bib: [], reo: [], freio: []
@@ -464,6 +476,7 @@ function carregar() {
  if (!D) D = b;
  for (const k in b) if (D[k] === undefined) D[k] = b[k];
  for (const k in b.cfg) if (D.cfg[k] === undefined) D.cfg[k] = b.cfg[k];
+ if (!D.cfg.fluxo2v) { D.cfg.cargaPratica = 2; D.cfg.cargaTreino = D.cfg.cargaTreino || 8; D.cfg.fluxo2v = true; }
 }
 function salvar() {
  try { localStorage.setItem(KEY, JSON.stringify(D)); return true; }
@@ -503,19 +516,21 @@ function blobAll() {
   } catch (e) { res(out); }
  });
 }
-function comprimir(file, max = 1280, q = .62) {
+/* Fotos: lado maior de 1600 px e JPEG 0,78 — nítido para ler placa, plaqueta e detalhe de vistoria,
+   com cerca de 250 a 450 KB por foto (uma foto de celular tem de 3 a 6 MB). Ficam no IndexedDB. */
+const FOTO_MAX = 1600, FOTO_Q = 0.78;
+function comprimir(file, max = FOTO_MAX, q = FOTO_Q) {
  return new Promise(res => {
-  const fr = new FileReader();
-  fr.onload = () => {
-   const img = new Image();
-   img.onload = () => {
-    let { width: w, height: h } = img; const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
-    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-    res(c.toDataURL('image/jpeg', q));
-   };
-   img.onerror = () => res(null); img.src = fr.result;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+   let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, max / Math.max(w, h));
+   const W = Math.round(w * k), H = Math.round(h * k);
+   let src = img, sw = w, sh = h;
+   while (sw / 2 >= W * 1.05) { const t = document.createElement('canvas'); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2); const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, t.width, t.height); src = t; sw = t.width; sh = t.height; }
+   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H);
+   URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
   };
-  fr.onerror = () => res(null); fr.readAsDataURL(file);
+  img.onerror = () => { URL.revokeObjectURL(url); res(null); }; img.src = url;
  });
 }
 async function hidratar(root = document) {
@@ -537,7 +552,7 @@ function pedirPin(titulo = 'Digite o PIN') {
   <div class="fld"><input id="pinI" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div>
   <div class="acts end"><button class="btn ln" id="pinC">Cancelar</button><button class="btn" id="pinO">Confirmar</button></div>`);
   const ok = async () => { if (await hash('pin' + $('#pinI').value) === D.cfg.pinH) { fechar(); res(true); } else { $('#pinI').value = ''; toast('PIN incorreto'); } };
-  $('#pinO').onclick = ok; $('#pinI').onkeydown = e => e.key === 'Enter' && ok(); $('#pinC').onclick = () => { fechar(); res(false); };
+  $('#pinO').onclick = ok; $('#pinI').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }; $('#pinC').onclick = () => { fechar(); res(false); };
   setTimeout(() => $('#pinI')?.focus(), 50);
  });
 }
@@ -589,8 +604,8 @@ const optEquip = (v, linha) => opt(D.equip.filter(e => !linha || e.linha === lin
 const MENU = [
  { g: 'Principal' }, { v: 'inicio', l: 'Início', i: 'home' },
  { g: 'Cadastros' }, { v: 'equip', l: 'Equipamentos', i: 'truck' }, { v: 'prof', l: 'Motoristas e operadores', i: 'users' },
- { g: 'Registros de campo' }, { v: 'vist', l: 'Vistorias', i: 'check' }, { v: 'aval', l: 'Avaliações e NR12', i: 'exam' }, { v: 'op', l: 'Operação assistida', i: 'eye' }, { v: 'freio', l: 'Temperatura freio a frio', i: 'thermo' }, { v: 'falha', l: 'Falhas e manutenção', i: 'wrench' },
- { g: 'Capacitação' }, { v: 'reo', l: 'Reorientação na operação', i: 'redo' }, { v: 'trein', l: 'Treinamentos', i: 'cap' }, { v: 'quest', l: 'Banco de questões', i: 'q' }, { v: 'dds', l: 'Segurança DDS/DDC', i: 'shield' }, { v: 'bib', l: 'Biblioteca técnica', i: 'book' },
+ { g: 'Registros de campo' }, { v: 'vist', l: 'Vistorias', i: 'check' }, { v: 'aval', l: 'Etapas e NR12', i: 'exam' }, { v: 'op', l: 'Operação assistida', i: 'eye' }, { v: 'freio', l: 'Temperatura freio a frio', i: 'thermo' }, { v: 'falha', l: 'Falhas e manutenção', i: 'wrench' },
+ { g: 'Capacitação' }, { v: 'reo', l: 'Reorientação na operação', i: 'redo' }, { v: 'trein', l: 'Treinamentos', i: 'cap' }, { v: 'dds', l: 'Segurança DDS/DDC', i: 'shield' }, { v: 'bib', l: 'Biblioteca técnica', i: 'book' },
  { g: 'Gestão' }, { v: 'rel', l: 'Relatórios e indicadores', i: 'chart' }, { v: 'perfil', l: 'Perfil e configurações', i: 'cog' }
 ];
 const BNAV = [['inicio', 'Início', 'home'], ['consultar', 'Consultar', 'search'], ['novo', 'Novo', 'plus'], ['arquivos', 'Arquivos', 'folder'], ['perfil', 'Perfil', 'user']];
@@ -616,7 +631,7 @@ document.addEventListener('click', e => {
  if (g) { e.preventDefault(); const [v, a] = g.dataset.go.split('|'); fechar(); go(v, a || ''); }
 });
 function menuNovo() {
- const it = [['vistF', 'Nova vistoria', 'check'], ['avalT', 'Avaliação teórica', 'exam'], ['avalP', 'Avaliação prática / NR12', 'wheel'], ['opF', 'Operação assistida', 'eye'], ['reoF', 'Reorientação na operação', 'redo'], ['freioF', 'Temperatura freio a frio', 'thermo'], ['falhaF', 'Registrar falha / defeito', 'wrench'], ['treinF', 'Treinamento', 'cap'], ['ddsF', 'DDS / DDC', 'shield'], ['profF', 'Novo profissional', 'user'], ['equipF', 'Novo equipamento', 'truck']];
+ const it = [['vistF', 'Nova vistoria', 'check'], ['avalE', 'Entrevista', 'user'], ['avalT', 'Nota da prova teórica', 'exam'], ['avalP', 'Prática de direção', 'wheel'], ['avalN', 'Treinamento NR12', 'award'], ['opF', 'Operação assistida', 'eye'], ['reoF', 'Reorientação na operação', 'redo'], ['freioF', 'Temperatura freio a frio', 'thermo'], ['falhaF', 'Registrar falha / defeito', 'wrench'], ['treinF', 'Treinamento', 'cap'], ['ddsF', 'DDS / DDC', 'shield'], ['profF', 'Novo profissional', 'user'], ['equipF', 'Novo equipamento', 'truck']];
  modal(`<h3>O que você vai registrar?</h3><div class="tiles">${it.map(([v, l, i]) => `<button class="tile" data-go="${v}"><i>${ic(i)}</i>${l}</button>`).join('')}</div>`);
 }
 
@@ -651,18 +666,19 @@ V.inicio = () => {
  <section class="hero"><div><h2>${sd}, ${esc(D.cfg.instrutor.split(' ')[0] || 'instrutor')}</h2><p>${esc(D.cfg.cargo)}${D.cfg.empresa ? ' · ' + esc(D.cfg.empresa) : ''} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="btn am sm" data-tour style="position:relative;z-index:2">${ic('eye', 18)}Tour do app</button></section>
  <div class="qa">
   <button data-go="vistF">${ic('check')}Nova vistoria</button>
-  <button data-go="avalNova">${ic('exam')}Nova avaliação</button>
+  <button data-go="avalNova">${ic('exam')}Etapas do motorista</button>
   <button data-go="opF">${ic('eye')}Operação assistida</button>
  </div>
  <h3 style="color:var(--az);margin:0 0 10px">Este mês</h3>
  <div class="kpis">
   <div class="kpi" data-go="vist"><b>${k.vist}</b><span>Vistorias</span></div>
   <div class="kpi ${k.conf !== null && k.conf < 80 ? 'al' : 'ok'}" data-go="rel"><b>${k.conf === null ? '—' : k.conf + '%'}</b><span>Conformidade (C ÷ C+NC)</span></div>
-  <div class="kpi" data-go="aval"><b>${k.aval}</b><span>Avaliações · ${k.aprov} aprovadas</span></div>
+  <div class="kpi" data-go="aval"><b>${k.aval}</b><span>Etapas registradas · ${k.aprov} aprovadas</span></div>
   <div class="kpi" data-go="prof"><b>${k.nr12}</b><span>NR12 emitidas</span></div>
   <div class="kpi" data-go="op"><b>${k.op}</b><span>Operações assistidas</span></div>
   <div class="kpi ${k.critAbertas ? 'al' : ''}" data-go="falha"><b>${k.falhasAbertas}</b><span>Falhas abertas · ${k.critAbertas} críticas</span></div>
  </div>
+ ${(() => { const ad = D.prof.filter(p => advN(p) >= 3); return ad.length ? `<div class="card alerts"><h3>${ic('alert')} Motoristas com 3 ou mais advertências</h3><div class="list">${ad.map(p => `<div class="row er" data-go="profV|${p.id}"><div class="mn"><div class="t">${esc(p.nome)}</div><div class="s">${advTxt(advN(p))}</div></div>${advBadge(p)}</div>`).join('')}</div></div>` : ''; })()}
  ${fa.length || al.length ? `<div class="card alerts"><h3>${ic('alert')} Precisa de atenção</h3><div class="list">
   ${fa.map(f => `<div class="row er" data-go="falhaV|${f.id}"><div class="mn"><div class="t">${esc(f.sintoma)}</div><div class="s">${esc(nomeE(f.equipId))} · ${f.prazo && diasAte(f.prazo) < 0 ? 'prazo vencido em ' + fd(f.prazo) : 'gravidade crítica'}</div></div>${tagRes(f.status)}</div>`).join('')}
   ${al.map(({ p, n, d }) => `<div class="row wa" data-go="profV|${p.id}"><div class="mn"><div class="t">NR12 ${esc(n.modelo)} — ${esc(p.nome)}</div><div class="s">${d < 0 ? 'Vencida em ' : 'Vence em '}${fd(n.validade)}</div></div><span class="tag t-wa">${d < 0 ? 'Vencida' : d + ' dias'}</span></div>`).join('')}
@@ -676,13 +692,14 @@ V.consultar = () => head('Consultar', 'Equipamentos e profissionais cadastrados'
  <button class="tile" data-go="equip"><i>${ic('truck')}</i>Equipamentos<small>${contagem('equip')}</small></button>
  <button class="tile" data-go="prof"><i>${ic('users')}</i>Motoristas e operadores<small>${contagem('prof')}</small></button>
  <button class="tile" data-go="bib"><i>${ic('book')}</i>Biblioteca técnica<small>${contagem('bib')}</small></button>
- <button class="tile" data-go="quest"><i>${ic('q')}</i>Banco de questões<small>${contagem('quest')}</small></button></div>`;
+</div>`;
 V.arquivos = () => head('Arquivos', 'Todos os registros e relatórios') + `<div class="tiles">${MENU.filter(m => ['vist', 'aval', 'op', 'reo', 'freio', 'falha', 'trein', 'dds', 'rel'].includes(m.v)).map(m => `<button class="tile" data-go="${m.v}"><i>${ic(m.i)}</i>${m.l}<small>${contagem(m.v)}</small></button>`).join('')}</div>`;
-V.avalNova = () => head('Nova avaliação', 'Escolha o tipo', '', 'aval') + `<div class="tiles">
- <button class="tile" data-go="avalT"><i>${ic('exam')}</i>Teórica<small>Prova do treinamento (${D.cfg.cargaTeorica}h) · mínimo ${D.cfg.minTeorica}%</small></button>
- <button class="tile" data-go="avalP|inicial"><i>${ic('wheel')}</i>Prática — NR12 inicial<small>Direção após aprovação na teórica</small></button>
- <button class="tile" data-go="avalP|adicional"><i>${ic('award')}</i>NR12 de outro equipamento<small>Prática de ${D.cfg.cargaAdicional}h para novo modelo</small></button></div>`;
-
+V.avalNova = () => head('Registrar etapa', 'Sequência do motorista novo: entrevista → prova teórica → prática → treinamento NR12', '', 'aval') + `<div class="tiles">
+ <button class="tile" data-go="avalE"><i>1</i>Entrevista<small>Primeira conversa · aprovado ou reprovado</small></button>
+ <button class="tile" data-go="avalT"><i>2</i>Prova teórica<small>Só a nota da prova impressa · mínimo ${D.cfg.minTeorica}%</small></button>
+ <button class="tile" data-go="avalP"><i>3</i>Prática de direção<small>${D.cfg.cargaPratica}h no veículo · nota de 0 a 20</small></button>
+ <button class="tile" data-go="avalN"><i>4</i>Treinamento NR12<small>${D.cfg.cargaTreino}h · libera a NR12 e o certificado</small></button></div>
+ <p class="muted" style="margin-top:14px">Para habilitar um motorista já aprovado em outro veículo: prática no veículo novo e depois o treinamento NR12 dele.</p>`;
 /* ================= EQUIPAMENTOS ================= */
 let fLinha = '', abaEq = 'frota';
 V.equip = () => head('Equipamentos', 'Frota cadastrada e catálogo de modelos — linha branca (caminhões) e linha amarela (máquinas pesadas)', `<button class="btn am" data-go="equipF">${ic('plus')}Nova unidade</button>`) + `
@@ -798,23 +815,49 @@ V.equipV = id => {
 V.equipV_init = id => { if (!E(id)) return; $('#relM').onclick = () => relManutencao(id); };
 
 /* ================= PROFISSIONAIS ================= */
-V.prof = () => head('Motoristas e operadores', 'Cadastro, histórico e habilitações NR12', `<button class="btn am" data-go="profF">${ic('plus')}Novo</button>`) + `
- <div class="search"><input id="bq" type="search" placeholder="Buscar por nome, matrícula, empresa…"></div><div class="list" id="lst"></div>`;
+let fEt = '';
+const FILTROS_ET = [['', 'Todos'], ['entrevista', 'Entrevista'], ['teorica', 'Prova teórica'], ['pratica', 'Prática'], ['nr12', 'Treinamento NR12'], ['habilitado', 'Habilitados'], ['rep', 'Reprovados'], ['adv', 'Com advertência']];
+const passaFiltro = (p, f) => { const st = etapa(p); return !f || (f === 'rep' ? st.rep : f === 'adv' ? advN(p) > 0 : st.k === f && !st.rep); };
+V.prof = () => head('Motoristas e operadores', 'Etapas de cada motorista, NR12 e advertências', `<button class="btn am" data-go="profF">${ic('plus')}Novo</button>`) + `
+ <div class="search"><input id="bq" type="search" placeholder="Buscar por nome, matrícula…"></div><div class="chips" id="fEt" style="margin-bottom:14px"></div><div class="list" id="lst"></div>`;
 V.prof_init = () => {
+ const chips = () => $('#fEt').innerHTML = FILTROS_ET.map(([k, l]) => `<button class="chip ${fEt === k ? 'on' : ''}" data-f="${k}">${l} · ${D.prof.filter(p => passaFiltro(p, k)).length}</button>`).join('');
  const draw = () => {
   const q = $('#bq').value.toLowerCase();
-  const l = D.prof.filter(p => [p.nome, p.matricula, p.empresa, p.funcao].join(' ').toLowerCase().includes(q)).sort((a, b) => a.nome.localeCompare(b.nome));
-  $('#lst').innerHTML = l.length ? l.map(p => { const st = etapa(p); return `<div class="row ${st.c}" data-go="profV|${p.id}"><div class="mn"><div class="t">${esc(p.nome)}</div><div class="s">${esc(p.funcao || '')}${p.matricula ? ' · Mat. ' + esc(p.matricula) : ''}${p.empresa ? ' · ' + esc(p.empresa) : ''}</div></div><div class="r"><span class="tag t-${st.c === 'ok' ? 'ok' : st.c === 'er' ? 'er' : 'wa'}">${st.t}</span><span class="muted">${(p.nr12 || []).length} NR12</span></div></div>`; }).join('') : vazio(D.prof.length ? 'Nada encontrado.' : 'Nenhum profissional cadastrado.<br><br><button class="btn am" data-go="profF">Cadastrar o primeiro</button>', 'users');
+  const l = D.prof.filter(p => passaFiltro(p, fEt) && [p.nome, p.matricula, p.empresa, p.funcao].join(' ').toLowerCase().includes(q)).sort((a, b) => a.nome.localeCompare(b.nome));
+  $('#lst').innerHTML = l.length ? l.map(p => { const st = etapa(p), n = advN(p); return `<div class="row" style="border-left-color:${advCor(n)}" data-go="profV|${p.id}"><div class="mn"><div class="t">${esc(p.nome)}</div><div class="s">${esc(p.funcao || '')}${p.matricula ? ' · Mat. ' + esc(p.matricula) : ''}${(p.nr12 || []).length ? ' · NR12: ' + p.nr12.map(x => esc(x.modelo)).join(', ') : ''}</div></div><div class="r"><span class="tag t-${st.c === 'ok' ? 'ok' : st.c === 'er' ? 'er' : 'wa'}">${st.t}</span>${advBadge(p)}</div></div>`; }).join('') : vazio(D.prof.length ? 'Ninguém nesta etapa.' : 'Nenhum motorista cadastrado.<br><br><button class="btn am" data-go="profF">Cadastrar o primeiro</button>', 'users');
  };
- $('#bq').oninput = draw; draw();
+ $('#bq').oninput = draw; $('#fEt').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; fEt = b.dataset.f; chips(); draw(); }; chips(); draw();
 };
+const ordAval = (a, b) => a.data.localeCompare(b.data) || (a.criado || 0) - (b.criado || 0);
+const ultimo = (pid, tipo) => D.aval.filter(a => a.profId === pid && a.tipo === tipo).sort(ordAval).pop();
+const temNr12 = pid => (P(pid)?.nr12 || []).length > 0;
+function entrevistaOk(pid) { return ultimo(pid, 'entrevista')?.resultado === 'Aprovado' || ['teorica', 'pratica', 'nr12'].some(t => ultimo(pid, t)) || temNr12(pid); }
+function teoricaOk(pid) { return ultimo(pid, 'teorica')?.resultado === 'Aprovado' || temNr12(pid) || D.aval.some(a => a.profId === pid && a.tipo === 'pratica' && a.resultado === 'Aprovado'); }
+const praticaOk = pid => D.aval.some(a => a.profId === pid && a.tipo === 'pratica' && a.resultado === 'Aprovado');
 function etapa(p) {
- const av = D.aval.filter(a => a.profId === p.id);
- if ((p.nr12 || []).length) return { t: 'Habilitado NR12', c: 'ok' };
- if (av.some(a => a.tipo === 'teorica' && a.resultado === 'Aprovado')) return { t: 'Aguardando prática', c: 'wa' };
- if (av.some(a => a.tipo === 'teorica')) return { t: 'Reprovado na teórica', c: 'er' };
- return { t: 'Aguardando teórica', c: 'wa' };
+ const id = p.id;
+ if (temNr12(id)) return { k: 'habilitado', t: 'Habilitado NR12', c: 'ok' };
+ if (!entrevistaOk(id)) return ultimo(id, 'entrevista') ? { k: 'entrevista', t: 'Reprovado na entrevista', c: 'er', rep: 1 } : { k: 'entrevista', t: 'Aguardando entrevista', c: 'wa' };
+ if (!teoricaOk(id)) return ultimo(id, 'teorica') ? { k: 'teorica', t: 'Reprovado na prova teórica', c: 'er', rep: 1 } : { k: 'teorica', t: 'Aguardando prova teórica', c: 'wa' };
+ if (!praticaOk(id)) return ultimo(id, 'pratica') ? { k: 'pratica', t: 'Reprovado na prática', c: 'er', rep: 1 } : { k: 'pratica', t: 'Aguardando prática', c: 'wa' };
+ return ultimo(id, 'nr12') && ultimo(id, 'nr12').resultado !== 'Aprovado' ? { k: 'nr12', t: 'Treinamento NR12 não concluído', c: 'er', rep: 1 } : { k: 'nr12', t: 'Aguardando treinamento NR12', c: 'wa' };
 }
+function proxima(p) {
+ const st = etapa(p), id = p.id, re = st.rep ? 'Refazer ' : '';
+ if (st.k === 'entrevista') return { go: 'avalE|' + id, l: re ? 'Refazer entrevista' : 'Registrar entrevista' };
+ if (st.k === 'teorica') return { go: 'avalT|' + id, l: re ? 'Refazer prova teórica' : 'Lançar nota da prova teórica' };
+ if (st.k === 'pratica') return { go: 'avalP|inicial:' + id, l: re ? 'Refazer prática' : 'Avaliação prática' };
+ if (st.k === 'nr12') return { go: 'avalN|' + id, l: re ? 'Refazer treinamento NR12' : 'Treinamento NR12' };
+ const pp = praticaPendente(id);
+ return pp ? { go: 'avalN|' + id, l: 'Treinamento NR12 do ' + pp.modelo } : { go: 'avalP|adicional:' + id, l: 'Prática em outro veículo' };
+}
+/* advertências: 0 verde · 1 amarela · 2 laranja · 3 ou mais vermelha */
+const ADV_COR = ['#14894e', '#e3b100', '#ef7a00', '#c62828'];
+const advN = p => (p.adv || []).length;
+const advCor = n => ADV_COR[Math.min(n, 3)];
+const advTxt = n => n === 0 ? 'Sem advertências' : n === 1 ? '1 advertência' : n + ' advertências';
+const advBadge = p => { const n = advN(p); return `<span class="adv" style="--c:${advCor(n)}" title="${advTxt(n)}">${ic('alert', 15)}${n}</span>`; };
 const F_PROF = [
  { k: 'nome', l: 'Nome completo', req: 1, full: 1 }, { k: 'matricula', l: 'Matrícula' }, { k: 'funcao', l: 'Função', list: 'dFun', ph: 'Motorista, operador…' },
  { k: 'empresa', l: 'Empresa' }, { k: 'telefone', l: 'Telefone / WhatsApp', t: 'tel', im: 'tel' }, { k: 'cnhCat', l: 'Categoria da CNH (se aplicável)', ph: 'Ex.: E' },
@@ -830,40 +873,66 @@ V.profF_init = id => {
  $('#frm').onsubmit = ev => { ev.preventDefault(); if (!validar($('#frm'))) return; const o = lerCampos($('#frm'), p || { id: uid(), nr12: [], criado: hoje() }); if (!p) D.prof.push(o); salvar(); toast('Profissional salvo'); go('profV', o.id); };
  $('#del') && ($('#del').onclick = async () => { if (await pedirPin('Excluir profissional') && await perguntar('Excluir este profissional? O histórico de avaliações continua guardado.', 'Excluir', 1)) { D.prof = D.prof.filter(x => x.id !== id); salvar(); go('prof'); } });
 };
+function trilhaHTML(p) {
+ const id = p.id, st = etapa(p);
+ const passos = [
+  ['entrevista', 'Entrevista', ultimo(id, 'entrevista'), entrevistaOk(id), a => a.resultado],
+  ['teorica', 'Prova teórica', ultimo(id, 'teorica'), teoricaOk(id), a => `${a.pct}% · ${a.resultado}`],
+  ['pratica', `Prática de direção (${D.cfg.cargaPratica}h)`, D.aval.filter(a => a.profId === id && a.tipo === 'pratica').sort(ordAval).pop(), praticaOk(id), a => `${a.modelo} · ${a.total}/20 · ${a.resultado}`],
+  ['nr12', `Treinamento NR12 (${D.cfg.cargaTreino}h)`, ultimo(id, 'nr12'), temNr12(id), a => `${a.modelo} · ${a.resultado === 'Aprovado' ? 'Concluído' : 'Não concluído'}`]
+ ];
+ return `<div class="trilha">${passos.map(([k, t, a, ok], i) => { const atual = !ok && st.k === k, falhou = atual && st.rep; const cls = ok ? 'ok' : falhou ? 'er' : atual ? 'at' : ''; return `<div class="tp ${cls}"><div class="tb">${ok ? '✓' : falhou ? '✕' : i + 1}</div><div class="tt"><b>${t}</b><div class="muted">${a ? `${fd(a.data)} · ${esc(passos[i][4](a))}` : atual ? 'Próxima etapa' : 'Aguardando'}</div></div></div>`; }).join('')}</div>`;
+}
 V.profV = id => {
- const p = P(id); if (!p) return vazio('Profissional não encontrado');
- const av = D.aval.filter(a => a.profId === id).sort((a, b) => b.data.localeCompare(a.data));
+ const p = P(id); if (!p) return vazio('Motorista não encontrado');
+ const av = D.aval.filter(a => a.profId === id).sort((a, b) => ordAval(b, a));
  const ops = D.op.filter(o => o.profId === id).sort((a, b) => b.data.localeCompare(a.data));
  const tr = D.trein.filter(t => (t.part || []).some(x => x.id === id));
- const st = etapa(p);
- const passo = (n, t, ok, sub) => `<div style="display:flex;gap:12px;align-items:center;padding:8px 0"><div style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:${ok ? 'var(--ok)' : '#e4e9f1'};color:${ok ? '#fff' : 'var(--mut)'}">${ok ? '✓' : n}</div><div><b>${t}</b><div class="muted">${sub}</div></div></div>`;
- const teo = av.find(a => a.tipo === 'teorica' && a.resultado === 'Aprovado');
- const pra = av.find(a => a.tipo === 'pratica' && a.cat === 'inicial' && a.resultado === 'Aprovado');
+ const st = etapa(p), nx = proxima(p), n = advN(p);
  return head(esc(p.nome), `${esc(p.funcao || '')}${p.matricula ? ' · Matrícula ' + esc(p.matricula) : ''}`, `<button class="btn ln" data-go="profF|${id}">${ic('edit')}Editar</button>`, 'prof') + `
- <div class="card"><div class="kv">${[['Situação', st.t], ['Empresa', p.empresa], ['Telefone', p.telefone], ['CNH', p.cnhCat ? p.cnhCat + (p.cnhVal ? ' · até ' + fd(p.cnhVal) : '') : ''], ['Início', fd(p.admissao)]].map(([a, b]) => `<div><small>${a}</small>${esc(b || '—')}</div>`).join('')}</div>${p.obs ? `<p class="muted">${esc(p.obs)}</p>` : ''}</div>
- <div class="card"><h3>${ic('wheel')} Trilha de habilitação</h3>
-  ${passo(1, `Treinamento teórico (${D.cfg.cargaTeorica}h)`, !!teo, teo ? `Aprovado com ${teo.pct}% em ${fd(teo.data)}` : `Precisa de mais de ${D.cfg.minTeorica}% de acertos`)}
-  ${passo(2, 'Treinamento prático de direção', !!pra, pra ? `Aprovado em ${fd(pra.data)} · ${esc(pra.modelo)}` : 'Libera a primeira NR12')}
-  ${passo(3, 'NR12 em outros equipamentos', (p.nr12 || []).length > 1, `Prática de ${D.cfg.cargaAdicional}h para cada novo modelo`)}
-  <div class="acts">${!teo ? `<button class="btn am" data-go="avalT|${id}">${ic('exam')}Aplicar teórica</button>` : ''}${teo && !pra ? `<button class="btn am" data-go="avalP|inicial:${id}">${ic('wheel')}Avaliação prática</button>` : ''}${pra ? `<button class="btn am" data-go="avalP|adicional:${id}">${ic('award')}NR12 de outro equipamento</button>` : ''}<button class="btn ln" data-go="opF|p:${id}">${ic('eye')}Operação assistida</button><button class="btn ln" data-go="reoF">${ic('redo')}Reorientação</button></div></div>
+ <div class="card"><div class="advbox" style="--c:${advCor(n)}"><div class="advn">${n}</div><div><b>${advTxt(n)}</b><div class="muted">${n >= 3 ? 'Limite atingido' : n ? 'Atenção ao comportamento' : 'Tudo certo'}</div></div><button class="btn ln sm" id="advAdd">${ic('plus', 18)}Advertência</button></div>
+  <div class="kv" style="margin-top:14px">${[['Situação', st.t], ['Empresa', p.empresa], ['Telefone', p.telefone], ['CNH', p.cnhCat ? p.cnhCat + (p.cnhVal ? ' · até ' + fd(p.cnhVal) : '') : ''], ['Admissão', fd(p.admissao)]].map(([a, b]) => `<div><small>${a}</small>${esc(b || '—')}</div>`).join('')}</div>${p.obs ? `<p class="muted">${esc(p.obs)}</p>` : ''}</div>
+ <div class="card"><h3>${ic('wheel')} Etapas do motorista</h3>${trilhaHTML(p)}
+  <div class="acts"><button class="btn am" data-go="${nx.go}" style="flex:1 1 220px">${ic('wheel')}${esc(nx.l)}</button><button class="btn ln" data-go="opF|p:${id}">${ic('eye')}Operação assistida</button></div></div>
  <div class="card"><h3>${ic('award')} Habilitações NR12 (${(p.nr12 || []).length})</h3>
-  ${(p.nr12 || []).length ? `<div class="list">${p.nr12.map(n => { const d = n.validade ? diasAte(n.validade) : null; return `<div class="row ${d !== null && d < 0 ? 'er' : 'ok'}"><div class="mn"><div class="t">${esc(n.modelo)}</div><div class="s">${n.tipo === 'adicional' ? 'NR12 adicional' : 'NR12 inicial'} · emitida ${fd(n.data)}${n.validade ? ' · válida até ' + fd(n.validade) : ''}</div></div><div class="r">${d !== null && d < 0 ? '<span class="tag t-er">Vencida</span>' : '<span class="tag t-ok">Válida</span>'}${n.avalId ? `<button class="btn ln sm" data-cert="${n.avalId}">${ic('print', 18)}Certificado</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="muted">Ainda sem NR12. Ela é concedida automaticamente quando a avaliação prática é aprovada.</div>'}
-  <div class="acts"><button class="btn ln sm" id="relH">${ic('print', 18)}Ficha do profissional</button><button class="btn zap sm" id="zapH">${ic('zap', 18)}Enviar ficha</button></div></div>
- <div class="card"><h3>${ic('exam')} Avaliações (${av.length})</h3><div class="list">${av.map(rowAval).join('') || '<div class="muted">Nenhuma avaliação.</div>'}</div></div>
+  ${(p.nr12 || []).length ? `<div class="list">${p.nr12.map(x => { const d = x.validade ? diasAte(x.validade) : null; return `<div class="row ${d !== null && d < 0 ? 'er' : 'ok'}"><div class="mn"><div class="t">${esc(x.modelo)}</div><div class="s">Emitida ${fd(x.data)}${x.validade ? ' · válida até ' + fd(x.validade) : ''}</div></div><div class="r">${d !== null && d < 0 ? '<span class="tag t-er">Vencida</span>' : '<span class="tag t-ok">Válida</span>'}${x.avalId ? `<button class="btn ln sm" data-cert="${x.avalId}">${ic('print', 18)}Certificado</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="muted">Ainda sem NR12. Ela é liberada quando o treinamento NR12 do veículo é concluído.</div>'}
+  <div class="acts"><button class="btn ln sm" id="relH">${ic('print', 18)}Ficha do motorista</button><button class="btn zap sm" id="zapH">${ic('zap', 18)}Enviar ficha</button></div></div>
+ <div class="card"><h3>${ic('alert')} Advertências (${n})</h3><div class="list">${(p.adv || []).slice().sort((a, b) => b.data.localeCompare(a.data)).map((x, i, arr) => `<div class="row" style="cursor:default;border-left-color:${advCor(arr.length - i)}"><div class="mn"><div class="t">${esc(x.motivo)}</div><div class="s">${fd(x.data)}${x.obs ? ' · ' + esc(x.obs) : ''}</div></div><button class="iconbtn" style="background:var(--erb);color:var(--er)" data-rmadv="${x.id}" aria-label="Remover">${ic('trash')}</button></div>`).join('') || '<div class="muted">Nenhuma advertência registrada.</div>'}</div></div>
+ <div class="card"><h3>${ic('exam')} Histórico das etapas (${av.length})</h3><div class="list">${av.map(rowAval).join('') || '<div class="muted">Nenhuma etapa registrada.</div>'}</div></div>
  <div class="card"><h3>${ic('eye')} Operações assistidas (${ops.length})</h3><div class="list">${ops.map(rowOp).join('') || '<div class="muted">Nenhuma operação assistida.</div>'}</div></div>
  <div class="card"><h3>${ic('redo')} Reorientações (${D.reo.filter(r => r.profId === id).length})</h3><div class="list">${D.reo.filter(r => r.profId === id).map(rowReo).join('') || '<div class="muted">Nenhuma reorientação.</div>'}</div></div>
  <div class="card"><h3>${ic('cap')} Treinamentos (${tr.length})</h3><div class="list">${tr.map(rowTrein).join('') || '<div class="muted">Nenhum treinamento.</div>'}</div></div>`;
 };
+const MOTIVOS_ADV = ['Excesso de velocidade', 'Uso do celular dirigindo', 'Sem cinto de segurança', 'Descumprimento de procedimento', 'Inspeção pré-operacional não realizada', 'Atraso ou falta', 'Avaria no equipamento', 'Comportamento inadequado'];
+function novaAdvertencia(id) {
+ const p = P(id);
+ modal(`<h3>${ic('alert')} Registrar advertência</h3><p class="muted" style="margin-top:0">${esc(p.nome)} tem ${advTxt(advN(p)).toLowerCase()}.</p>
+ <div class="fld"><label for="aD">Data</label><input id="aD" type="date" value="${hoje()}"></div>
+ <div class="fld"><label for="aM">Motivo *</label><input id="aM" list="dAdv" placeholder="Escolha ou escreva"></div>${dl('dAdv', MOTIVOS_ADV)}
+ <div class="fld"><label for="aO">Detalhes</label><textarea id="aO"></textarea></div>
+ <div class="acts end"><button class="btn ln" id="aC">Cancelar</button><button class="btn red" id="aS">Registrar</button></div>`);
+ $('#aC').onclick = fechar;
+ $('#aS').onclick = () => { const m = $('#aM').value.trim(); if (!m) return toast('Informe o motivo'); (p.adv = p.adv || []).push({ id: uid(), data: $('#aD').value || hoje(), motivo: m, obs: $('#aO').value.trim() }); salvar(); fechar(); const n = advN(p); toast(`${advTxt(n)}${n >= 3 ? ' — limite atingido' : ''}`); go('profV', id); };
+}
 V.profV_init = id => {
  if (!P(id)) return;
+ $('#advAdd').onclick = () => novaAdvertencia(id);
+ $$('[data-rmadv]').forEach(b => b.onclick = async () => { if (!(await pedirPin('Remover advertência')) || !(await perguntar('Remover esta advertência?', 'Remover', 1))) return; const p = P(id); p.adv = p.adv.filter(x => x.id !== b.dataset.rmadv); salvar(); go('profV', id); });
  $$('[data-cert]').forEach(b => b.onclick = () => certificado(b.dataset.cert));
  $('#relH').onclick = () => relProf(id); $('#zapH').onclick = () => zap(txtProf(id));
 };
 
 /* ================= FOTOS E ASSINATURA ================= */
 let cbFoto = null;
-function escolherFotos(cb) { cbFoto = cb; const f = $('#fileFoto'); f.value = ''; f.click(); }
-$('#fileFoto').onchange = async e => {
+function escolherFotos(cb) {
+ cbFoto = cb;
+ modal(`<h3>${ic('camera')} Adicionar foto</h3><div class="tiles"><button class="tile" id="fCam" type="button"><i>${ic('camera')}</i>Tirar foto<small>Abre a câmera do aparelho</small></button><button class="tile" id="fGal" type="button"><i>${ic('folder')}</i>Escolher da galeria<small>Uma ou várias fotos</small></button></div><div class="acts end"><button class="btn ln" id="fCan" type="button">Cancelar</button></div>`);
+ $('#fCam').onclick = () => { fechar(); const f = $('#fileCam'); f.value = ''; f.click(); };
+ $('#fGal').onclick = () => { fechar(); const f = $('#fileFoto'); f.value = ''; f.click(); };
+ $('#fCan').onclick = fechar;
+}
+$('#fileCam').onchange = $('#fileFoto').onchange = async e => {
+ if (e.target.files.length) toast('Preparando foto…');
  const ids = [];
  for (const file of e.target.files) { const d = await comprimir(file); if (d) { const id = 'f' + uid(); await blobPut(id, d); ids.push(id); } }
  if (ids.length && cbFoto) cbFoto(ids); if (ids.length) toast(ids.length + ' foto(s) adicionada(s)');
@@ -1034,106 +1103,103 @@ function ligarAcoes(t, id) {
  });
 }
 
-/* ================= AVALIAÇÕES ================= */
-const rowAval = a => `<div class="row ${clsRes(a.resultado)}" data-go="avalV|${a.id}"><div class="mn"><div class="t">${esc(nomeP(a.profId))}</div><div class="s">${a.tipo === 'teorica' ? 'Teórica' : a.cat === 'adicional' ? 'Prática · NR12 adicional' : 'Prática · NR12 inicial'} · ${esc(a.modelo || '')} · ${fd(a.data)}</div></div><div class="r">${tagRes(a.resultado)}<span class="muted">${a.tipo === 'teorica' ? a.pct + '%' : a.total + '/20'}</span></div></div>`;
+/* ================= ETAPAS DO MOTORISTA ================= */
+/* Entrevista → Prova teórica (nota da prova impressa) → Prática de direção (2h) → Treinamento NR12 (8h) → NR12 + certificado */
+const TIPOS = { entrevista: 'Entrevista', teorica: 'Prova teórica', pratica: 'Prática de direção', nr12: 'Treinamento NR12' };
+const notaAval = a => a.tipo === 'teorica' ? (a.pct ?? 0) + '%' : a.tipo === 'pratica' ? a.total + '/20' : '';
+const rotAval = a => a.tipo === 'pratica' ? `Prática${a.cat === 'adicional' ? ' · outro veículo' : ''}` : a.tipo === 'nr12' ? 'Treinamento NR12' : TIPOS[a.tipo] || a.tipo;
+const rowAval = a => `<div class="row ${clsRes(a.resultado)}" data-go="avalV|${a.id}"><div class="mn"><div class="t">${esc(nomeP(a.profId))}</div><div class="s">${rotAval(a)}${a.modelo ? ' · ' + esc(a.modelo) : ''} · ${fd(a.data)}</div></div><div class="r">${tagRes(a.resultado)}<span class="muted">${notaAval(a)}</span></div></div>`;
 let fAv = '';
-V.aval = () => head('Avaliações e NR12', 'Provas teóricas, avaliações práticas e certificados', `<button class="btn am" data-go="avalNova">${ic('plus')}Nova avaliação</button>`) + `
- <div class="search"><input id="bq" type="search" placeholder="Buscar profissional, modelo…"><div class="seg" id="sgA">${[['', 'Todas'], ['teorica', 'Teóricas'], ['pratica', 'Práticas']].map(([v, l]) => `<button data-v="${v}" class="${fAv === v ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="list" id="lst"></div>`;
+V.aval = () => head('Etapas e NR12', 'Entrevista, prova teórica, prática, treinamento NR12 e certificados', `<button class="btn am" data-go="avalNova">${ic('plus')}Registrar etapa</button>`) + `
+ <div class="search"><input id="bq" type="search" placeholder="Buscar motorista, modelo…"><div class="seg" id="sgA">${[['', 'Todas'], ['entrevista', 'Entrevistas'], ['teorica', 'Teóricas'], ['pratica', 'Práticas'], ['nr12', 'NR12']].map(([v, l]) => `<button data-v="${v}" class="${fAv === v ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="list" id="lst"></div>`;
 V.aval_init = () => {
- const draw = () => { const q = $('#bq').value.toLowerCase(); const l = D.aval.filter(a => (!fAv || a.tipo === fAv) && [nomeP(a.profId), a.modelo, a.num].join(' ').toLowerCase().includes(q)).sort((a, b) => b.data.localeCompare(a.data)); $('#lst').innerHTML = l.map(rowAval).join('') || vazio(D.aval.length ? 'Nada encontrado.' : 'Nenhuma avaliação ainda.', 'exam'); };
+ const draw = () => { const q = $('#bq').value.toLowerCase(); const l = D.aval.filter(a => (!fAv || a.tipo === fAv) && [nomeP(a.profId), a.modelo, a.num].join(' ').toLowerCase().includes(q)).sort((a, b) => b.data.localeCompare(a.data)); $('#lst').innerHTML = l.map(rowAval).join('') || vazio(D.aval.length ? 'Nada encontrado.' : 'Nenhuma etapa registrada ainda.', 'exam'); };
  $('#bq').oninput = draw; $('#sgA').onclick = e => { const b = e.target.closest('button'); if (!b) return; fAv = b.dataset.v; $$('#sgA button').forEach(x => x.classList.toggle('on', x === b)); draw(); }; draw();
 };
 const modelos = () => [...new Set([...D.equip.map(e => `${e.marca ? e.marca + ' ' : ''}${e.modelo}`), ...catalogo().map(nomeModelo)])];
-const semProf = volta => head('Nova avaliação', '', '', volta) + `<div class="card">${vazio('Cadastre o profissional antes de avaliar.<br><br><button class="btn am" data-go="profF">Cadastrar profissional</button>', 'users')}</div>`;
+const semProf = volta => head('Registrar etapa', '', '', volta) + `<div class="card">${vazio('Cadastre o motorista antes de registrar as etapas.<br><br><button class="btn am" data-go="profF">Cadastrar motorista</button>', 'users')}</div>`;
+function salvarAval(o, pref) { o.num = numero(pref); o.criado = Date.now(); D.aval.push(o); salvar(); }
+const pid0 = a => P(a) ? a : '';
 
-/* --- teórica --- */
-let AT = null;
-V.avalT = profId => {
+/* --- entrevista --- */
+const ITENS_ENT = ['Documentação conferida', 'CNH na categoria exigida', 'Experiência com veículo pesado', 'Conhece normas de segurança', 'Disponibilidade de horário', 'Boa comunicação'];
+V.avalE = pid => {
  if (!D.prof.length) return semProf('aval');
- AT = { id: uid(), tipo: 'teorica', profId: P(profId) ? profId : '', modelo: '', equipId: '', data: hoje(), carga: D.cfg.cargaTeorica, modo: D.quest.length ? 'banco' : 'manual', questoes: [], total: 20, acertos: 0, pct: 0, min: D.cfg.minTeorica, resultado: '', obs: '', assin: '' };
- const temas = [...new Set(D.quest.map(q => q.tema).filter(Boolean))];
- return head('Avaliação teórica', `Treinamento teórico · aprovação com no mínimo ${D.cfg.minTeorica}% de acertos`, '', 'avalNova') + `
- <div class="card"><div class="grid">
-  <div class="fld full"><label for="tP">Profissional *</label><select id="tP">${optProf(AT.profId)}</select></div>
-  <div class="fld"><label for="tM">Equipamento / modelo</label><input id="tM" list="dMo" placeholder="Ex.: Axor 4144"></div>
-  <div class="fld"><label for="tD">Data</label><input id="tD" type="date" value="${AT.data}"></div>
-  <div class="fld"><label for="tC">Carga horária (h)</label><input id="tC" inputmode="numeric" value="${AT.carga}"></div></div>${dl('dMo', modelos())}</div>
- <div class="card"><h3>${ic('exam')} Prova</h3><div class="seg" id="tMo"></div>
-  <div id="tBanco" style="margin-top:12px"><div class="grid"><div class="fld"><label for="tTe">Tema</label><select id="tTe">${opt(temas, '', 'Todos os temas')}</select></div><div class="fld"><label for="tQn">Quantidade de questões</label><input id="tQn" inputmode="numeric" value="${Math.min(20, D.quest.length) || 10}"></div><div class="fld"><label>&nbsp;</label><button type="button" class="btn" id="tMon">Montar prova</button></div></div>
-   <div class="muted" id="tInfo">${D.quest.length} questões no banco. <a href="#" data-go="quest">Gerenciar banco</a></div><div id="tQs" style="margin-top:10px"></div></div>
-  <div id="tMan" style="margin-top:12px"><div class="grid"><div class="fld"><label for="tTo">Total de questões</label><input id="tTo" inputmode="numeric" value="20"></div><div class="fld"><label for="tAc">Acertos</label><input id="tAc" inputmode="numeric" value=""></div></div><div class="muted">Use quando a prova foi feita no papel: lance só o total e os acertos.</div></div></div>
- <div class="card"><div class="res" id="tRes"></div>
-  <div class="fld" style="margin-top:12px"><label for="tO">Observações</label><textarea id="tO" placeholder="Pontos a reforçar, temas com mais erros…"></textarea></div>
-  <div class="fld"><label>Assinatura do profissional</label><div id="tSg"></div></div>
-  <div class="acts end"><button class="btn am" id="tSv">Salvar avaliação</button></div></div>`;
+ return head('Entrevista', 'Etapa 1 de 4 · primeira conversa com o motorista', '', 'avalNova') + `
+ <div class="card"><div class="grid"><div class="fld full"><label for="eP">Motorista *</label><select id="eP">${optProf(pid0(pid))}</select></div>
+  <div class="fld"><label for="eD">Data</label><input id="eD" type="date" value="${hoje()}"></div><div class="fld"><label for="eR">Entrevistador</label><input id="eR" value="${esc(D.cfg.instrutor)}"></div></div>
+  <div class="fld"><label>Pontos observados (opcional)</label><div class="chips" id="eIt">${ITENS_ENT.map(t => `<button type="button" class="chip" data-c="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <div class="fld"><label for="eO">Observações</label><textarea id="eO" placeholder="Experiência anterior, pontos de atenção…"></textarea></div>
+  <div class="fld"><label>Resultado *</label><div class="seg" id="eRes"></div></div>
+  <div class="acts end"><button class="btn am" id="eSv">Salvar entrevista</button></div></div>`;
+};
+V.avalE_init = () => {
+ if (!$('#eSv')) return; let res = '';
+ segUI('#eRes', ['Aprovado', 'Reprovado'], '', v => res = v);
+ $('#eIt').onclick = e => { const b = e.target.closest('.chip'); if (b) b.classList.toggle('on'), b.classList.toggle('pos'); };
+ $('#eSv').onclick = () => {
+  const o = { id: uid(), tipo: 'entrevista', profId: $('#eP').value, data: $('#eD').value || hoje(), entrevistador: $('#eR').value.trim(), itens: $$('#eIt .chip.on').map(b => b.dataset.c), obs: $('#eO').value.trim(), resultado: res, modelo: '' };
+  if (!o.profId) return toast('Selecione o motorista'); if (!res) return toast('Escolha o resultado');
+  salvarAval(o, 'ENT'); toast('Entrevista salva: ' + res); go('profV', o.profId);
+ };
+};
+
+/* --- prova teórica: só a nota da prova impressa --- */
+V.avalT = pid => {
+ if (!D.prof.length) return semProf('aval');
+ return head('Prova teórica', `Etapa 2 de 4 · conhecimentos gerais sobre caminhões · aprova com ${D.cfg.minTeorica}%`, '', 'avalNova') + `
+ <div class="card"><div class="grid"><div class="fld full"><label for="tP">Motorista *</label><select id="tP">${optProf(pid0(pid))}</select></div>
+  <div class="fld"><label for="tD">Data da prova</label><input id="tD" type="date" value="${hoje()}"></div>
+  <div class="fld"><label for="tN">Nota que o motorista tirou (%) *</label><input id="tN" inputmode="decimal" placeholder="Ex.: 85" style="font-size:22px;font-weight:800"></div></div>
+  <div class="res" id="tRes"></div>
+  <div class="fld" style="margin-top:12px"><label for="tO">Observações</label><textarea id="tO" placeholder="Assuntos com mais erros, pontos a reforçar…"></textarea></div>
+  <div class="acts end"><button class="btn am" id="tSv">Salvar nota</button></div></div>`;
 };
 V.avalT_init = () => {
- if (!AT) return;
- const modo = m => { AT.modo = m; $('#tBanco').hidden = m !== 'banco'; $('#tMan').hidden = m !== 'manual'; calc(); };
- segUI('#tMo', ['Aplicar prova do banco', 'Lançar nota (prova no papel)'], AT.modo === 'banco' ? 'Aplicar prova do banco' : 'Lançar nota (prova no papel)', v => modo(v.startsWith('Aplicar') ? 'banco' : 'manual'));
+ if (!$('#tSv')) return;
  const calc = () => {
-  if (AT.modo === 'banco') { AT.total = AT.questoes.length; AT.acertos = AT.questoes.filter(x => { const q = D.quest.find(y => y.id === x.qid); return q && x.resp === q.gab; }).length; }
-  else { AT.total = Math.max(0, parseInt($('#tTo').value) || 0); AT.acertos = Math.min(AT.total, Math.max(0, parseInt($('#tAc').value) || 0)); }
-  AT.pct = AT.total ? Math.round(AT.acertos / AT.total * 1000) / 10 : 0;
-  const resp = AT.modo === 'manual' ? $('#tAc').value !== '' : AT.questoes.length && AT.questoes.every(x => x.resp);
-  AT.resultado = resp ? (AT.pct >= AT.min ? 'Aprovado' : 'Reprovado') : '';
-  $('#tRes').className = 'res ' + (AT.resultado === 'Aprovado' ? 'ok' : AT.resultado ? 'er' : '');
-  $('#tRes').innerHTML = `<div class="big">${AT.pct}%</div><div><b>${AT.acertos} de ${AT.total} acertos</b><div>${AT.resultado ? tagRes(AT.resultado) : '<span class="muted">Responda todas as questões para ver o resultado</span>'} <span class="muted">· mínimo ${AT.min}%</span></div></div>`;
+  const v = parseFloat(($('#tN').value || '').replace(',', '.')), ok = !isNaN(v) && v >= 0 && v <= 100, r = ok ? (v >= D.cfg.minTeorica ? 'Aprovado' : 'Reprovado') : '';
+  $('#tRes').className = 'res ' + (r === 'Aprovado' ? 'ok' : r ? 'er' : ''); $('#tRes').innerHTML = ok ? `<div class="big">${v}%</div><div>${tagRes(r)} <span class="muted">· mínimo ${D.cfg.minTeorica}%</span></div>` : '<span class="muted">Digite a nota de 0 a 100</span>';
+  return ok ? { v, r } : null;
  };
- $('#tMon').onclick = () => {
-  const te = $('#tTe').value, n = parseInt($('#tQn').value) || 10;
-  const mod = $('#tM').value.trim().toLowerCase();
-  let pool = D.quest.filter(q => (!te || q.tema === te) && (!q.modelo || !mod || q.modelo.toLowerCase() === mod));
-  if (!pool.length) return toast('Nenhuma questão para esse filtro');
-  pool = pool.sort(() => Math.random() - .5).slice(0, n);
-  AT.questoes = pool.map(q => ({ qid: q.id, resp: '' }));
-  $('#tQs').innerHTML = pool.map((q, i) => `<div class="qst" data-i="${i}"><div class="en">${i + 1}. ${esc(q.en)}</div>${q.alts.map((a, j) => a ? `<label class="alt"><input type="radio" name="q${i}" value="${'ABCDE'[j]}"> <span><b>${'abcde'[j]})</b> ${esc(a)}</span></label>` : '').join('')}</div>`).join('');
-  calc();
+ $('#tN').oninput = calc; calc();
+ $('#tSv').onclick = async () => {
+  const c = calc(), pid = $('#tP').value; if (!pid) return toast('Selecione o motorista'); if (!c) return toast('Digite a nota de 0 a 100');
+  if (!entrevistaOk(pid) && !(await perguntar(`${esc(nomeP(pid))} ainda não tem entrevista aprovada. Salvar mesmo assim?`, 'Salvar'))) return;
+  const o = { id: uid(), tipo: 'teorica', profId: pid, data: $('#tD').value || hoje(), modo: 'nota', pct: c.v, min: D.cfg.minTeorica, resultado: c.r, obs: $('#tO').value.trim(), modelo: '' };
+  salvarAval(o, 'TEO'); toast('Prova teórica: ' + c.r); go('avalV', o.id);
  };
- $('#tQs').onchange = e => { const b = e.target.closest('.qst'); if (!b) return; AT.questoes[+b.dataset.i].resp = e.target.value; calc(); };
- $('#tTo').oninput = $('#tAc').oninput = calc;
- sigUI('#tSg', () => AT.assin, v => AT.assin = v, 'Assinatura do profissional');
- $('#tSv').onclick = () => {
-  Object.assign(AT, { profId: $('#tP').value, modelo: $('#tM').value.trim(), data: $('#tD').value || hoje(), carga: $('#tC').value.trim(), obs: $('#tO').value.trim() });
-  if (!AT.profId) return toast('Selecione o profissional');
-  if (!AT.resultado) return toast(AT.modo === 'banco' ? 'Monte a prova e responda todas as questões' : 'Informe os acertos');
-  AT.num = numero('TEO'); D.aval.push(AT); salvar(); toast('Avaliação salva: ' + AT.resultado); const id = AT.id; AT = null; go('avalV', id);
- };
- modo(AT.modo);
 };
 
-/* --- prática --- */
+/* --- prática de direção (2h) --- */
 let AP = null;
 V.avalP = arg => {
  if (!D.prof.length) return semProf('aval');
  const [cat, pid] = (arg || 'inicial').split(':');
- AP = { id: uid(), tipo: 'pratica', cat: cat === 'adicional' ? 'adicional' : 'inicial', profId: P(pid) ? pid : '', equipId: '', modelo: '', data: hoje(), carga: cat === 'adicional' ? D.cfg.cargaAdicional : D.cfg.cargaPratica, local: '', notas: [null, null, null, null, null], evid: ['', '', '', '', ''], falhaCrit: false, falhaDesc: '', total: 0, resultado: '', parecer: '', obs: '', assin: '', assinI: '' };
- return head('Avaliação prática', 'Treinamento de direção · aprovado recebe a NR12 do equipamento', '', 'avalNova') + `
+ AP = { id: uid(), tipo: 'pratica', cat: cat === 'adicional' ? 'adicional' : 'inicial', profId: pid0(pid), modelo: '', data: hoje(), carga: D.cfg.cargaPratica, local: '', notas: [null, null, null, null, null], evid: ['', '', '', '', ''], falhaCrit: false, falhaDesc: '', total: 0, resultado: '', parecer: '', obs: '', assin: '', assinI: '' };
+ return head('Prática de direção', `Etapa 3 de 4 · ${D.cfg.cargaPratica}h no veículo · aprovado segue para o treinamento NR12`, '', 'avalNova') + `
  <div class="card"><div class="seg" id="pCat"></div><div class="grid" style="margin-top:12px">
-  <div class="fld full"><label for="pP">Profissional *</label><select id="pP">${optProf(AP.profId)}</select></div>
-  <div class="fld"><label for="pE">Equipamento</label><select id="pE">${optEquip('')}</select></div>
-  <div class="fld"><label for="pM">Modelo (NR12) *</label><input id="pM" list="dMo" placeholder="Ex.: Axor 4144, Iveco…"></div>
+  <div class="fld full"><label for="pP">Motorista *</label><select id="pP">${optProf(AP.profId)}</select></div>
+  <div class="fld full"><label for="pM">Modelo do veículo *</label><input id="pM" list="dMo" placeholder="Digite: Axor 4144, FMX 540, Komatsu PC200…"></div>
   <div class="fld"><label for="pD">Data</label><input id="pD" type="date" value="${AP.data}"></div>
-  <div class="fld"><label for="pC">Carga horária (h)</label><input id="pC" inputmode="numeric" value="${AP.carga}"></div>
+  <div class="fld"><label for="pC">Carga horária (h)</label><input id="pC" inputmode="decimal" value="${AP.carga}"></div>
   <div class="fld full"><label for="pL">Local / percurso</label><input id="pL"></div></div>${dl('dMo', modelos())}<div id="pAv" class="muted"></div></div>
  <div class="card"><h3>${ic('wheel')} Critérios — nota de 0 a 4</h3><div id="pCr">${CRITERIOS.map((c, i) => `<div class="crt" data-i="${i}"><div><b>${c}</b></div><div class="pts">${[0, 1, 2, 3, 4].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div><input data-ev placeholder="Evidência / observação (opcional)"></div>`).join('')}</div>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="pFc"> <b style="color:var(--er)">Falha crítica de segurança</b> (reprova independente da nota)</label>
   <div class="fld" id="pFdW" hidden><input id="pFd" placeholder="Descreva a falha crítica"></div></div>
  <div class="card"><div class="res" id="pRes"></div>
   <div class="fld" style="margin-top:12px"><label for="pPa">Parecer do instrutor</label><textarea id="pPa"></textarea><div class="acts"><button type="button" class="btn ln sm" id="pGer">Gerar texto do parecer</button></div></div>
-  <div class="grid"><div class="fld"><label>Assinatura do profissional</label><div id="pSg"></div></div><div class="fld"><label>Assinatura do instrutor</label><div id="pSi"></div></div></div>
-  <div class="acts end"><button class="btn am" id="pSv">Salvar avaliação</button></div></div>`;
+  <div class="grid"><div class="fld"><label>Assinatura do motorista</label><div id="pSg"></div></div><div class="fld"><label>Assinatura do instrutor</label><div id="pSi"></div></div></div>
+  <div class="acts end"><button class="btn am" id="pSv">Salvar prática</button></div></div>`;
 };
 V.avalP_init = () => {
  if (!AP) return;
  const aviso = () => {
   const p = P($('#pP').value), el = $('#pAv'); if (!p) return el.innerHTML = '';
-  const teo = D.aval.some(a => a.profId === p.id && a.tipo === 'teorica' && a.resultado === 'Aprovado');
-  el.innerHTML = AP.cat === 'inicial' && !teo ? `<b style="color:var(--er)">Atenção: ${esc(p.nome)} ainda não tem teórica aprovada.</b>` : (p.nr12 || []).length ? `Já habilitado em: ${p.nr12.map(n => esc(n.modelo)).join(', ')}` : '';
+  el.innerHTML = AP.cat === 'inicial' && !teoricaOk(p.id) ? `<b style="color:var(--er)">Atenção: ${esc(p.nome)} ainda não foi aprovado na prova teórica.</b>` : (p.nr12 || []).length ? `Já tem NR12 em: ${p.nr12.map(n => esc(n.modelo)).join(', ')}` : '';
  };
- segUI('#pCat', ['NR12 inicial', 'NR12 de outro equipamento'], AP.cat === 'inicial' ? 'NR12 inicial' : 'NR12 de outro equipamento', v => { AP.cat = v === 'NR12 inicial' ? 'inicial' : 'adicional'; $('#pC').value = AP.cat === 'inicial' ? D.cfg.cargaPratica : D.cfg.cargaAdicional; aviso(); });
+ segUI('#pCat', ['Primeira habilitação', 'Outro veículo'], AP.cat === 'inicial' ? 'Primeira habilitação' : 'Outro veículo', v => { AP.cat = v === 'Outro veículo' ? 'adicional' : 'inicial'; aviso(); });
  $('#pP').onchange = aviso; aviso();
- $('#pE').onchange = () => { const e = E($('#pE').value); if (e) $('#pM').value = `${e.marca ? e.marca + ' ' : ''}${e.modelo}`; };
  const calc = () => {
   AP.falhaCrit = $('#pFc').checked; $('#pFdW').hidden = !AP.falhaCrit;
   const ok = AP.notas.every(n => n !== null); AP.total = AP.notas.reduce((s, n) => s + (n || 0), 0);
@@ -1147,94 +1213,82 @@ V.avalP_init = () => {
  $('#pFc').onchange = calc;
  $('#pGer').onclick = () => {
   const p = P($('#pP').value), fortes = CRITERIOS.filter((c, i) => AP.notas[i] >= 3), fracos = CRITERIOS.filter((c, i) => AP.notas[i] !== null && AP.notas[i] <= 2);
-  let t = `Durante a avaliação prática${$('#pM').value ? ' no equipamento ' + $('#pM').value : ''}, o profissional${p ? ' ' + p.nome : ''} `;
+  let t = `Durante a prática de direção${$('#pM').value ? ' no ' + $('#pM').value : ''}, o motorista${p ? ' ' + p.nome : ''} `;
   t += fortes.length ? `demonstrou bom desempenho em: ${fortes.join(', ').toLowerCase()}. ` : 'apresentou desempenho abaixo do esperado. ';
-  if (fracos.length) t += `Necessita reforçar: ${fracos.join(', ').toLowerCase()}. `;
+  if (fracos.length) t += `Precisa reforçar: ${fracos.join(', ').toLowerCase()}. `;
   if (AP.falhaCrit) t += `Foi registrada falha crítica de segurança${$('#pFd').value ? ': ' + $('#pFd').value : ''}. `;
-  t += AP.resultado === 'Aprovado' ? 'Considerado apto para a operação do equipamento, conforme procedimentos da empresa.' : AP.resultado ? 'Não está apto neste momento e deverá ser reavaliado.' : '';
+  t += AP.resultado === 'Aprovado' ? 'Aprovado para seguir ao treinamento NR12 deste veículo.' : AP.resultado ? 'Não aprovado nesta etapa; deverá refazer a prática.' : '';
   $('#pPa').value = t;
  };
- sigUI('#pSg', () => AP.assin, v => AP.assin = v, 'Assinatura do profissional');
+ sigUI('#pSg', () => AP.assin, v => AP.assin = v, 'Assinatura do motorista');
  sigUI('#pSi', () => AP.assinI, v => AP.assinI = v, 'Assinatura do instrutor');
  $('#pSv').onclick = async () => {
-  Object.assign(AP, { profId: $('#pP').value, equipId: $('#pE').value, modelo: $('#pM').value.trim(), data: $('#pD').value || hoje(), carga: $('#pC').value.trim(), local: $('#pL').value.trim(), falhaDesc: $('#pFd').value.trim(), parecer: $('#pPa').value.trim() });
-  if (!AP.profId) return toast('Selecione o profissional');
-  if (!AP.modelo) return toast('Informe o modelo do equipamento');
+  Object.assign(AP, { profId: $('#pP').value, modelo: $('#pM').value.trim(), data: $('#pD').value || hoje(), carga: $('#pC').value.trim(), local: $('#pL').value.trim(), falhaDesc: $('#pFd').value.trim(), parecer: $('#pPa').value.trim() });
+  if (!AP.profId) return toast('Selecione o motorista');
+  if (!AP.modelo) return toast('Informe o modelo do veículo');
   if (!AP.resultado) return toast('Dê nota em todos os critérios');
   if (AP.falhaCrit && !AP.falhaDesc) return toast('Descreva a falha crítica');
-  const p = P(AP.profId);
-  if (AP.cat === 'inicial' && !D.aval.some(a => a.profId === p.id && a.tipo === 'teorica' && a.resultado === 'Aprovado') && !(await perguntar(`${esc(p.nome)} não tem avaliação teórica aprovada. Salvar mesmo assim?`, 'Salvar'))) return;
-  AP.num = numero('PRA'); D.aval.push(AP);
-  if (AP.resultado === 'Aprovado') {
-   p.nr12 = (p.nr12 || []).filter(n => n.modelo.toLowerCase() !== AP.modelo.toLowerCase());
-   p.nr12.push({ id: uid(), modelo: AP.modelo, equipId: AP.equipId, data: AP.data, validade: +D.cfg.validadeNR12 ? addMeses(AP.data, D.cfg.validadeNR12) : '', tipo: AP.cat, avalId: AP.id });
-  }
-  salvar(); toast(AP.resultado === 'Aprovado' ? `Aprovado! NR12 ${AP.modelo} concedida` : 'Avaliação salva: Reprovado'); const id = AP.id; AP = null; go('avalV', id);
+  if (AP.cat === 'inicial' && !teoricaOk(AP.profId) && !(await perguntar(`${esc(nomeP(AP.profId))} não tem prova teórica aprovada. Salvar mesmo assim?`, 'Salvar'))) return;
+  salvarAval(AP, 'PRA'); toast(AP.resultado === 'Aprovado' ? 'Aprovado! Próxima etapa: treinamento NR12' : 'Prática salva: Reprovado'); const id = AP.id; AP = null; go('avalV', id);
  };
  calc();
 };
+
+/* --- treinamento NR12 (8h): libera a NR12 do veículo e o certificado --- */
+const praticaPendente = pid => { const ok = D.aval.filter(a => a.profId === pid && a.tipo === 'pratica' && a.resultado === 'Aprovado').sort((a, b) => b.data.localeCompare(a.data)); const tem = new Set((P(pid)?.nr12 || []).map(n => n.modelo.toLowerCase())); return ok.find(a => !tem.has(a.modelo.toLowerCase())); };
+V.avalN = pid => {
+ if (!D.prof.length) return semProf('aval');
+ const pp = pid ? praticaPendente(pid) : null;
+ return head('Treinamento NR12', `Etapa 4 de 4 · ${D.cfg.cargaTreino}h · ao concluir, o motorista recebe a NR12 do veículo e o certificado`, '', 'avalNova') + `
+ <div class="card"><div class="grid"><div class="fld full"><label for="nP">Motorista *</label><select id="nP">${optProf(pid0(pid))}</select></div>
+  <div class="fld full"><label for="nM">Modelo do veículo *</label><input id="nM" list="dMo" value="${esc(pp?.modelo || '')}" placeholder="O mesmo da prática aprovada"></div>
+  <div class="fld"><label for="nD">Data</label><input id="nD" type="date" value="${hoje()}"></div><div class="fld"><label for="nC">Carga horária (h)</label><input id="nC" inputmode="decimal" value="${D.cfg.cargaTreino}"></div>
+  <div class="fld full"><label for="nL">Local</label><input id="nL"></div>
+  <div class="fld full"><label for="nT">Conteúdo do treinamento</label><textarea id="nT">Comandos e painel do veículo; inspeção pré-operacional; sistemas de freio, retarder e freio motor; condução segura e defensiva; pontos cegos; procedimentos de segurança da NR-12.</textarea></div></div>${dl('dMo', modelos())}<div id="nAv" class="muted"></div>
+  <div class="fld"><label>Resultado *</label><div class="seg" id="nRes"></div></div>
+  <div class="grid"><div class="fld"><label>Assinatura do motorista</label><div id="nSg"></div></div><div class="fld"><label>Assinatura do instrutor</label><div id="nSi"></div></div></div>
+  <div class="acts end"><button class="btn am" id="nSv">Salvar treinamento</button></div></div>`;
+};
+V.avalN_init = () => {
+ if (!$('#nSv')) return; const N = { res: '', assin: '', assinI: '' };
+ const aviso = () => { const pid = $('#nP').value; if (!pid) return $('#nAv').innerHTML = ''; const pp = praticaPendente(pid); if (pp && !$('#nM').value) $('#nM').value = pp.modelo; $('#nAv').innerHTML = pp ? `Prática aprovada em ${fd(pp.data)} no ${esc(pp.modelo)}.` : '<b style="color:var(--er)">Este motorista não tem prática aprovada aguardando treinamento.</b>'; };
+ $('#nP').onchange = aviso; aviso();
+ segUI('#nRes', ['Concluído', 'Não concluído'], '', v => N.res = v);
+ sigUI('#nSg', () => N.assin, v => N.assin = v, 'Assinatura do motorista');
+ sigUI('#nSi', () => N.assinI, v => N.assinI = v, 'Assinatura do instrutor');
+ $('#nSv').onclick = async () => {
+  const pid = $('#nP').value, mod = $('#nM').value.trim();
+  if (!pid) return toast('Selecione o motorista'); if (!mod) return toast('Informe o modelo do veículo'); if (!N.res) return toast('Escolha o resultado');
+  const praOk = D.aval.some(a => a.profId === pid && a.tipo === 'pratica' && a.resultado === 'Aprovado' && a.modelo.toLowerCase() === mod.toLowerCase());
+  if (!praOk && !(await perguntar(`Não há prática aprovada no ${esc(mod)} para ${esc(nomeP(pid))}. Salvar mesmo assim?`, 'Salvar'))) return;
+  const p = P(pid), o = { id: uid(), tipo: 'nr12', profId: pid, modelo: mod, data: $('#nD').value || hoje(), carga: $('#nC').value.trim(), local: $('#nL').value.trim(), conteudo: $('#nT').value.trim(), resultado: N.res === 'Concluído' ? 'Aprovado' : 'Reprovado', assin: N.assin, assinI: N.assinI };
+  salvarAval(o, 'NR12');
+  if (o.resultado === 'Aprovado') {
+   const ja = (p.nr12 || []).length > 0;
+   p.nr12 = (p.nr12 || []).filter(n => n.modelo.toLowerCase() !== mod.toLowerCase());
+   p.nr12.push({ id: uid(), modelo: mod, data: o.data, validade: +D.cfg.validadeNR12 ? addMeses(o.data, D.cfg.validadeNR12) : '', tipo: ja ? 'adicional' : 'inicial', avalId: o.id }); salvar();
+  }
+  toast(o.resultado === 'Aprovado' ? `NR12 ${mod} concedida!` : 'Treinamento salvo'); go('avalV', o.id);
+ };
+};
+
+/* --- visualizar etapa --- */
 V.avalV = id => {
- const a = D.aval.find(x => x.id === id); if (!a) return vazio('Avaliação não encontrada');
- const teo = a.tipo === 'teorica';
- let corpo = '';
- if (teo && a.modo === 'banco') corpo = `<div class="card"><h3>Questões</h3>${a.questoes.map((x, i) => { const q = D.quest.find(y => y.id === x.qid); if (!q) return ''; const ok = x.resp === q.gab; return `<div class="qst ${ok ? 'cor' : 'err'}"><div class="en">${i + 1}. ${esc(q.en)}</div><div class="muted">Resposta: <b>${x.resp || '—'}</b> · Gabarito: <b>${q.gab}</b> ${ok ? '<span class="tag t-ok">Certa</span>' : '<span class="tag t-er">Errada</span>'}</div></div>`; }).join('')}</div>`;
- if (!teo) corpo = `<div class="card"><h3>Critérios</h3>${CRITERIOS.map((c, i) => `<div class="crt"><div><b>${c}</b>${a.evid[i] ? `<div class="muted">${esc(a.evid[i])}</div>` : ''}</div><div class="big" style="font-size:24px">${a.notas[i]}/4</div></div>`).join('')}${a.falhaCrit ? `<p style="color:var(--er)"><b>Falha crítica:</b> ${esc(a.falhaDesc)}</p>` : ''}</div>${a.parecer ? `<div class="card"><h3>Parecer</h3><p style="margin:0;white-space:pre-wrap">${esc(a.parecer)}</p></div>` : ''}`;
- return head(`${teo ? 'Avaliação teórica' : 'Avaliação prática'} ${esc(a.num)}`, `${esc(nomeP(a.profId))} · ${fd(a.data)}`, '', 'aval') + `
- <div class="card"><div class="res ${a.resultado === 'Aprovado' ? 'ok' : 'er'}"><div class="big">${teo ? a.pct + '%' : a.total + '/20'}</div><div>${tagRes(a.resultado)}<div class="muted">${teo ? `${a.acertos} de ${a.total} acertos · mínimo ${a.min}%` : (a.cat === 'adicional' ? 'NR12 de outro equipamento' : 'NR12 inicial')}</div></div></div>
-  <div class="kv" style="margin-top:14px">${[['Equipamento / modelo', a.modelo], ['Carga horária', a.carga ? a.carga + 'h' : ''], ['Local', a.local], ['Número', a.num]].map(([x, y]) => `<div><small>${x}</small>${esc(y || '—')}</div>`).join('')}</div>
-  ${a.obs ? `<p class="muted">${esc(a.obs)}</p>` : ''}
-  ${!teo && a.resultado === 'Aprovado' ? `<div class="acts"><button class="btn am" id="cert">${ic('award')}Certificado NR12</button></div>` : ''}
-  ${teo && a.resultado === 'Aprovado' && !D.aval.some(x => x.profId === a.profId && x.tipo === 'pratica') ? `<div class="acts"><button class="btn am" data-go="avalP|inicial:${a.profId}">${ic('wheel')}Seguir para a prática</button></div>` : ''}
-  ${acoesReg('aval', id)}</div>${corpo}`;
+ const a = D.aval.find(x => x.id === id); if (!a) return vazio('Registro não encontrado');
+ const p = P(a.profId), nx = p ? proxima(p) : null;
+ let topo = '', corpo = '';
+ if (a.tipo === 'entrevista') { topo = `<div class="big" style="font-size:30px">${esc(a.resultado)}</div>`; corpo = `${a.itens?.length ? `<div class="chips" style="margin-top:12px">${a.itens.map(t => `<span class="chip on pos">${esc(t)}</span>`).join('')}</div>` : ''}`; }
+ else if (a.tipo === 'teorica') topo = `<div class="big">${a.pct}%</div><div>${tagRes(a.resultado)}<div class="muted">mínimo ${a.min}%</div></div>`;
+ else if (a.tipo === 'pratica') { topo = `<div class="big">${a.total}/20</div><div>${tagRes(a.resultado)}<div class="muted">${a.cat === 'adicional' ? 'Outro veículo' : 'Primeira habilitação'}</div></div>`; corpo = `<div class="card"><h3>Critérios</h3>${CRITERIOS.map((c, i) => `<div class="crt"><div><b>${c}</b>${a.evid[i] ? `<div class="muted">${esc(a.evid[i])}</div>` : ''}</div><div class="big" style="font-size:24px">${a.notas[i]}/4</div></div>`).join('')}${a.falhaCrit ? `<p style="color:var(--er)"><b>Falha crítica:</b> ${esc(a.falhaDesc)}</p>` : ''}</div>${a.parecer ? `<div class="card"><h3>Parecer</h3><p style="margin:0;white-space:pre-wrap">${esc(a.parecer)}</p></div>` : ''}`; }
+ else { topo = `<div class="big" style="font-size:30px">${a.resultado === 'Aprovado' ? 'Concluído' : 'Não concluído'}</div>${a.resultado === 'Aprovado' ? '<span class="tag t-ok">NR12 concedida</span>' : ''}`; corpo = a.conteudo ? `<div class="card"><h3>Conteúdo</h3><p style="margin:0;white-space:pre-wrap">${esc(a.conteudo)}</p></div>` : ''; }
+ return head(`${rotAval(a)} ${esc(a.num || '')}`, `${esc(nomeP(a.profId))} · ${fd(a.data)}`, '', 'aval') + `
+ <div class="card"><div class="res ${a.resultado === 'Aprovado' ? 'ok' : 'er'}">${topo}</div>
+  <div class="kv" style="margin-top:14px">${[['Modelo do veículo', a.modelo], ['Carga horária', a.carga ? a.carga + 'h' : ''], ['Local', a.local], ['Entrevistador', a.entrevistador]].filter(x => x[1]).map(([x, y]) => `<div><small>${x}</small>${esc(y)}</div>`).join('')}</div>
+  ${a.obs ? `<p class="muted">${esc(a.obs)}</p>` : ''}${corpo && a.tipo === 'entrevista' ? corpo : ''}
+  <div class="acts">${(a.tipo === 'nr12' || a.tipo === 'pratica' && (p?.nr12 || []).some(n => n.avalId === a.id)) && a.resultado === 'Aprovado' ? `<button class="btn am" id="cert">${ic('award')}Certificado NR12</button>` : ''}${nx ? `<button class="btn ${a.tipo === 'nr12' && a.resultado === 'Aprovado' ? 'ln' : 'am'}" data-go="${nx.go}">${ic('wheel')}${esc(nx.l)}</button>` : ''}</div>
+  ${acoesReg('aval', id)}</div>${a.tipo !== 'entrevista' ? corpo : ''}`;
 };
 V.avalV_init = id => { ligarAcoes('aval', id); $('#cert') && ($('#cert').onclick = () => certificado(id)); };
-
-/* ================= BANCO DE QUESTÕES ================= */
-V.quest = () => head('Banco de questões', 'Questões para as provas teóricas, por tema e modelo', `<button class="btn ln" id="qImp">${ic('ul')}Colar várias</button><button class="btn am" data-go="questF">${ic('plus')}Nova</button>`) + `
- <div class="search"><input id="bq" type="search" placeholder="Buscar no enunciado…"><select id="bt">${opt([...new Set(D.quest.map(q => q.tema).filter(Boolean))], '', 'Todos os temas')}</select></div><div class="list" id="lst"></div>`;
-V.quest_init = () => {
- const draw = () => { const q = $('#bq').value.toLowerCase(), t = $('#bt').value; const l = D.quest.filter(x => (!t || x.tema === t) && x.en.toLowerCase().includes(q)); $('#lst').innerHTML = l.map(x => `<div class="row" data-go="questF|${x.id}"><div class="mn"><div class="t">${esc(x.en)}</div><div class="s">${esc(x.tema || 'Sem tema')}${x.modelo ? ' · ' + esc(x.modelo) : ''} · gabarito ${x.gab}</div></div></div>`).join('') || vazio(D.quest.length ? 'Nada encontrado.' : 'O banco está vazio. Cadastre as questões da prova do treinamento — uma a uma ou colando várias de uma vez.', 'q'); };
- $('#bq').oninput = draw; $('#bt').onchange = draw; draw();
- $('#qImp').onclick = () => {
-  modal(`<h3>Colar várias questões</h3><p class="muted">Formato: enunciado na primeira linha, alternativas começando com a) b) c) d), e a linha "Resposta: b". Deixe uma linha em branco entre as questões.</p>
-  <div class="grid"><div class="fld"><label for="qiT">Tema</label><input id="qiT" list="dTe"></div><div class="fld"><label for="qiM">Modelo (opcional)</label><input id="qiM" list="dMo"></div></div>${dl('dTe', [...new Set(D.quest.map(q => q.tema).filter(Boolean))])}${dl('dMo', modelos())}
-  <div class="fld"><textarea id="qiX" style="min-height:220px" placeholder="Qual a função do retarder?&#10;a) Acelerar o veículo&#10;b) Auxiliar na frenagem&#10;c) Trocar marchas&#10;d) Resfriar o motor&#10;Resposta: b"></textarea></div>
-  <div class="acts end"><button class="btn ln" id="qiC">Cancelar</button><button class="btn am" id="qiO">Importar</button></div>`);
-  $('#qiC').onclick = fechar;
-  $('#qiO').onclick = () => {
-   const blocos = $('#qiX').value.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)); let n = 0;
-   for (const b of blocos) {
-    const alts = ['', '', '', '', '']; let en = [], gab = '';
-    for (const l of b) { const m = l.match(/^([a-eA-E])\s*[\)\.\-:]\s*(.+)$/), r = l.match(/^(resposta|gabarito|correta)\s*[:\-]?\s*([a-eA-E])/i); if (r) gab = r[2].toUpperCase(); else if (m) alts['abcde'.indexOf(m[1].toLowerCase())] = m[2]; else en.push(l.replace(/^\d+\s*[\)\.\-]\s*/, '')); }
-    if (en.length && alts.filter(Boolean).length >= 2 && gab) { D.quest.push({ id: uid(), tema: $('#qiT').value.trim(), modelo: $('#qiM').value.trim(), en: en.join(' '), alts, gab }); n++; }
-   }
-   salvar(); fechar(); toast(n ? `${n} questão(ões) importada(s)` : 'Nenhuma questão reconhecida — confira o formato'); go('quest');
-  };
- };
-};
-V.questF = id => {
- const q = D.quest.find(x => x.id === id) || { tema: '', modelo: '', en: '', alts: ['', '', '', '', ''], gab: 'A' };
- return head(id ? 'Editar questão' : 'Nova questão', '', '', 'quest') + `<form class="card" id="frm"><div class="grid">
-  <div class="fld"><label for="qT">Tema</label><input id="qT" list="dTe" value="${esc(q.tema)}" placeholder="Ex.: Freios, Painel, Segurança"></div>
-  <div class="fld"><label for="qM">Modelo (opcional)</label><input id="qM" list="dMo" value="${esc(q.modelo)}"></div>
-  <div class="fld full"><label for="qE">Enunciado *</label><textarea id="qE" required>${esc(q.en)}</textarea></div>
-  ${q.alts.map((a, i) => `<div class="fld full"><label for="qA${i}">Alternativa ${'abcde'[i]})${i < 2 ? ' *' : ''}</label><input id="qA${i}" value="${esc(a)}" ${i < 2 ? 'required' : ''}></div>`).join('')}
-  <div class="fld"><label for="qG">Resposta correta</label><select id="qG">${opt(['A', 'B', 'C', 'D', 'E'].map(x => [x, x.toLowerCase() + ')']), q.gab)}</select></div></div>
-  ${dl('dTe', [...new Set(D.quest.map(x => x.tema).filter(Boolean))])}${dl('dMo', modelos())}
-  <div class="acts end">${id ? `<button type="button" class="btn ln" id="del" style="color:var(--er)">${ic('trash')}Excluir</button>` : ''}<button type="button" class="btn ln" id="svN">Salvar e nova</button><button class="btn am" type="submit">Salvar</button></div></form>`;
-};
-V.questF_init = id => {
- const ex = D.quest.find(x => x.id === id);
- const sv = () => {
-  if (!validar($('#frm'))) return false;
-  const o = ex || { id: uid() }; Object.assign(o, { tema: $('#qT').value.trim(), modelo: $('#qM').value.trim(), en: $('#qE').value.trim(), alts: [0, 1, 2, 3, 4].map(i => $('#qA' + i).value.trim()), gab: $('#qG').value });
-  if (!o.alts['ABCDE'.indexOf(o.gab)]) { toast('A resposta correta aponta para uma alternativa vazia'); return false; }
-  if (!ex) D.quest.push(o); salvar(); toast('Questão salva'); return o;
- };
- $('#frm').onsubmit = e => { e.preventDefault(); if (sv()) go('quest'); };
- $('#svN').onclick = () => { const o = sv(); if (o) { go('questF'); $('#qT').value = o.tema; $('#qM').value = o.modelo; $('#qE').focus(); } };
- $('#del') && ($('#del').onclick = async () => { if (await perguntar('Excluir esta questão?', 'Excluir', 1)) { D.quest = D.quest.filter(x => x.id !== id); salvar(); go('quest'); } });
-};
 
 /* ================= OPERAÇÃO ASSISTIDA (formulário RA-067-039) ================= */
 const KCON = { NC: 'Não conhece', P: 'Parcial', S: 'Satisfatório' };
@@ -1544,7 +1598,7 @@ const F_TREIN = [
 ];
 const partUI = (sel, part) => { const el = $(sel); el.innerHTML = D.prof.length ? D.prof.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(p => `<label class="chk"><input type="checkbox" value="${p.id}" ${part.some(x => x.id === p.id && x.pr) ? 'checked' : ''}> ${esc(p.nome)}${p.matricula ? ` <span class="muted">· ${esc(p.matricula)}</span>` : ''}</label>`).join('') : '<div class="muted">Cadastre os profissionais para marcar presença.</div>'; };
 const lerPart = sel => $$(sel + ' input:checked').map(i => ({ id: i.value, pr: true }));
-V.treinF = id => { const t = D.trein.find(x => x.id === id) || { tipo: 'Treinamento teórico', data: hoje(), carga: D.cfg.cargaTeorica }; return head(id ? 'Editar treinamento' : 'Novo treinamento', '', '', id ? 'treinV|' + id : 'trein') + `<form class="card" id="frm"><div class="grid">${campos(F_TREIN, t)}</div>${dl('dMo', modelos())}<h3 style="margin-top:6px">${ic('users')} Presença</h3><div id="tPa"></div><div class="acts end"><button class="btn am" type="submit">Salvar treinamento</button></div></form>`; };
+V.treinF = id => { const t = D.trein.find(x => x.id === id) || { tipo: 'Treinamento teórico', data: hoje(), carga: D.cfg.cargaTreino }; return head(id ? 'Editar treinamento' : 'Novo treinamento', '', '', id ? 'treinV|' + id : 'trein') + `<form class="card" id="frm"><div class="grid">${campos(F_TREIN, t)}</div>${dl('dMo', modelos())}<h3 style="margin-top:6px">${ic('users')} Presença</h3><div id="tPa"></div><div class="acts end"><button class="btn am" type="submit">Salvar treinamento</button></div></form>`; };
 V.treinF_init = id => { const ed = D.trein.find(x => x.id === id); partUI('#tPa', ed?.part || []); $('#frm').onsubmit = e => { e.preventDefault(); if (!validar($('#frm'))) return; const o = lerCampos($('#frm'), ed || { id: uid(), num: numero('TRE') }); o.part = lerPart('#tPa'); if (!ed) D.trein.push(o); salvar(); toast('Treinamento salvo'); go('treinV', o.id); }; };
 V.treinV = id => { const t = D.trein.find(x => x.id === id); if (!t) return vazio('Não encontrado'); return head(esc(t.tema), `${esc(t.tipo)} · ${fd(t.data)}`, '', 'trein') + `<div class="card"><div class="kv">${[['Carga horária', t.carga ? t.carga + 'h' : ''], ['Local', t.local], ['Modelo', t.modelo], ['Materiais', t.material]].map(([a, b]) => `<div><small>${a}</small>${esc(b || '—')}</div>`).join('')}</div>${t.conteudo ? `<p style="white-space:pre-wrap">${esc(t.conteudo)}</p>` : ''}${acoesReg('trein', id)}</div><div class="card"><h3>Presentes (${(t.part || []).length})</h3><div class="list">${(t.part || []).map(p => `<div class="row ok" data-go="profV|${p.id}"><div class="mn"><div class="t">${esc(nomeP(p.id))}</div></div></div>`).join('') || '<div class="muted">Ninguém marcado.</div>'}</div></div>`; };
 V.treinV_init = id => ligarAcoes('trein', id);
@@ -1589,14 +1643,15 @@ function relVist(id) {
 }
 function relAval(id) {
  const a = D.aval.find(x => x.id === id), p = P(a.profId) || {};
- const teo = a.tipo === 'teorica';
- let corpo = '';
- if (teo) corpo = `<h2>Resultado</h2><table><tr><th>Questões</th><th>Acertos</th><th>Percentual</th><th>Mínimo</th><th>Resultado</th></tr><tr><td>${a.total}</td><td>${a.acertos}</td><td>${a.pct}%</td><td>${a.min}%</td><td><b>${esc(a.resultado)}</b></td></tr></table>` +
-  (a.modo === 'banco' ? `<h2>Respostas</h2><table><tr><th>#</th><th>Questão</th><th>Resp.</th><th>Gabarito</th></tr>${a.questoes.map((x, i) => { const q = D.quest.find(y => y.id === x.qid) || { en: '(questão removida)', gab: '' }; return `<tr><td>${i + 1}</td><td>${esc(q.en)}</td><td class="${x.resp === q.gab ? 'rC' : 'rNC'}">${x.resp}</td><td>${q.gab}</td></tr>`; }).join('')}</table>` : '');
- else corpo = `<h2>Critérios avaliados</h2><table><tr><th>Critério</th><th style="width:10%">Máx.</th><th style="width:10%">Nota</th><th>Evidência</th></tr>${CRITERIOS.map((c, i) => `<tr><td>${c}</td><td>4</td><td><b>${a.notas[i]}</b></td><td>${esc(a.evid[i])}</td></tr>`).join('')}<tr><th>Total</th><th>20</th><th>${a.total}</th><th>${Math.round(a.total / 20 * 100)}% · mínimo ${D.cfg.minPratica}%</th></tr></table>${a.falhaCrit ? `<p class="rNC">Falha crítica de segurança: ${esc(a.falhaDesc)}</p>` : ''}${a.parecer ? `<h2>Parecer</h2><div class="box">${esc(a.parecer)}</div>` : ''}`;
- relatorio('Relatório de avaliação', hdr(teo ? 'Avaliação teórica' : `Avaliação prática — ${a.cat === 'adicional' ? 'NR12 adicional' : 'NR12 inicial'}`, a.num) +
-  kvt([['Profissional', p.nome], ['Matrícula', p.matricula], ['Função', p.funcao], ['Empresa', p.empresa], ['Equipamento / modelo', a.modelo], ['Data', fd(a.data)], ['Carga horária', a.carga ? a.carga + 'h' : ''], ['Local', a.local]]) + corpo +
-  `<div class="res">${esc(a.resultado)}</div>${a.obs ? `<h2>Observações</h2><div class="box">${esc(a.obs)}</div>` : ''}${sigs([[`Instrutor: ${D.cfg.instrutor}`, a.assinI], [`Profissional: ${p.nome || ''}`, a.assin]])}`, txtAval(id));
+ let corpo = '', tit = rotAval(a);
+ if (a.tipo === 'entrevista') corpo = `${(a.itens || []).length ? `<h2>Pontos observados</h2><div class="box">${a.itens.map(esc).join('; ')}</div>` : ''}`;
+ else if (a.tipo === 'teorica') corpo = `<h2>Resultado da prova teórica</h2><table><tr><th>Nota obtida</th><th>Mínimo</th><th>Resultado</th></tr><tr><td><b>${a.pct}%</b>${a.total ? ` (${a.acertos}/${a.total})` : ''}</td><td>${a.min}%</td><td><b>${esc(a.resultado)}</b></td></tr></table>`;
+ else if (a.tipo === 'pratica') { tit = `Prática de direção — ${a.cat === 'adicional' ? 'outro veículo' : 'primeira habilitação'}`; corpo = `<h2>Critérios avaliados</h2><table><tr><th>Critério</th><th style="width:10%">Máx.</th><th style="width:10%">Nota</th><th>Evidência</th></tr>${CRITERIOS.map((c, i) => `<tr><td>${c}</td><td>4</td><td><b>${a.notas[i]}</b></td><td>${esc(a.evid[i])}</td></tr>`).join('')}<tr><th>Total</th><th>20</th><th>${a.total}</th><th>${Math.round(a.total / 20 * 100)}% · mínimo ${D.cfg.minPratica}%</th></tr></table>${a.falhaCrit ? `<p class="rNC">Falha crítica de segurança: ${esc(a.falhaDesc)}</p>` : ''}${a.parecer ? `<h2>Parecer</h2><div class="box">${esc(a.parecer)}</div>` : ''}`; }
+ else corpo = a.conteudo ? `<h2>Conteúdo do treinamento</h2><div class="box">${esc(a.conteudo)}</div>` : '';
+ const res = a.tipo === 'nr12' ? (a.resultado === 'Aprovado' ? 'Concluído — NR12 concedida' : 'Não concluído') : a.resultado;
+ relatorio(tit, hdr(tit, a.num) +
+  kvt([['Motorista', p.nome], ['Matrícula', p.matricula], ['Função', p.funcao], ['Empresa', p.empresa], a.modelo ? ['Modelo do veículo', a.modelo] : null, ['Data', fd(a.data)], a.carga ? ['Carga horária', a.carga + 'h'] : null, a.local ? ['Local', a.local] : null, a.entrevistador ? ['Entrevistador', a.entrevistador] : null]) + corpo +
+  `<div class="res">${esc(res)}</div>${a.obs ? `<h2>Observações</h2><div class="box">${esc(a.obs)}</div>` : ''}${a.tipo === 'pratica' || a.tipo === 'nr12' ? sigs([[`Instrutor: ${D.cfg.instrutor}`, a.assinI], [`Motorista: ${p.nome || ''}`, a.assin]]) : sigs([[`${a.tipo === 'entrevista' ? 'Entrevistador' : 'Instrutor'}: ${a.entrevistador || D.cfg.instrutor}`, '']])}`, txtAval(id));
 }
 const CK_X = v => v ? 'X' : '';
 function relOp(id) {
@@ -1645,34 +1700,36 @@ function relDds(id) {
   `<h2>Participantes</h2><table><tr><th>#</th><th>Nome</th><th>Matrícula</th><th style="width:35%">Assinatura</th></tr>${(d.part || []).map((p, i) => { const x = P(p.id) || {}; return `<tr><td>${i + 1}</td><td>${esc(x.nome)}</td><td>${esc(x.matricula)}</td><td style="height:26px"></td></tr>`; }).join('')}</table>`, txtDds(id));
 }
 function relProf(id) {
- const p = P(id), av = D.aval.filter(a => a.profId === id).sort((a, b) => a.data.localeCompare(b.data)), ops = D.op.filter(o => o.profId === id);
- relatorio('Ficha do profissional', hdr('Ficha do profissional', p.matricula ? 'Mat. ' + p.matricula : '') + kvt([['Nome', p.nome], ['Matrícula', p.matricula], ['Função', p.funcao], ['Empresa', p.empresa], ['CNH', p.cnhCat ? p.cnhCat + (p.cnhVal ? ' até ' + fd(p.cnhVal) : '') : ''], ['Situação', etapa(p).t]]) +
-  `<h2>Habilitações NR12</h2><table><tr><th>Equipamento / modelo</th><th>Tipo</th><th>Emissão</th><th>Validade</th></tr>${(p.nr12 || []).map(n => `<tr><td>${esc(n.modelo)}</td><td>${n.tipo === 'adicional' ? 'Adicional' : 'Inicial'}</td><td>${fd(n.data)}</td><td>${n.validade ? fd(n.validade) : '—'}</td></tr>`).join('') || '<tr><td colspan="4">Nenhuma</td></tr>'}</table>
-  <h2>Avaliações</h2><table><tr><th>Data</th><th>Tipo</th><th>Modelo</th><th>Nota</th><th>Resultado</th></tr>${av.map(a => `<tr><td>${fd(a.data)}</td><td>${a.tipo === 'teorica' ? 'Teórica' : 'Prática ' + (a.cat === 'adicional' ? '(adicional)' : '(inicial)')}</td><td>${esc(a.modelo)}</td><td>${a.tipo === 'teorica' ? a.pct + '%' : a.total + '/20'}</td><td class="${a.resultado === 'Aprovado' ? 'rC' : 'rNC'}">${a.resultado}</td></tr>`).join('') || '<tr><td colspan="5">Nenhuma</td></tr>'}</table>
+ const p = P(id), av = D.aval.filter(a => a.profId === id).sort(ordAval), ops = D.op.filter(o => o.profId === id), n = advN(p);
+ relatorio('Ficha do motorista', hdr('Ficha do motorista', p.matricula ? 'Mat. ' + p.matricula : '') + kvt([['Nome', p.nome], ['Matrícula', p.matricula], ['Função', p.funcao], ['Empresa', p.empresa], ['CNH', p.cnhCat ? p.cnhCat + (p.cnhVal ? ' até ' + fd(p.cnhVal) : '') : ''], ['Situação', etapa(p).t], ['Admissão', fd(p.admissao)], ['Advertências', String(n)]]) +
+  `<h2>Habilitações NR12</h2><table><tr><th>Veículo / modelo</th><th>Emissão</th><th>Validade</th></tr>${(p.nr12 || []).map(x => `<tr><td>${esc(x.modelo)}</td><td>${fd(x.data)}</td><td>${x.validade ? fd(x.validade) : '—'}</td></tr>`).join('') || '<tr><td colspan="3">Nenhuma</td></tr>'}</table>
+  <h2>Etapas</h2><table><tr><th>Data</th><th>Etapa</th><th>Modelo</th><th>Nota</th><th>Resultado</th></tr>${av.map(a => `<tr><td>${fd(a.data)}</td><td>${rotAval(a)}</td><td>${esc(a.modelo || '')}</td><td>${notaAval(a)}</td><td class="${a.resultado === 'Aprovado' ? 'rC' : 'rNC'}">${a.tipo === 'nr12' ? (a.resultado === 'Aprovado' ? 'Concluído' : 'Não concluído') : a.resultado}</td></tr>`).join('') || '<tr><td colspan="5">Nenhuma</td></tr>'}</table>
+  <h2>Advertências (${n})</h2><table><tr><th>Data</th><th>Motivo</th><th>Detalhes</th></tr>${(p.adv || []).slice().sort((a, b) => a.data.localeCompare(b.data)).map(x => `<tr><td>${fd(x.data)}</td><td>${esc(x.motivo)}</td><td>${esc(x.obs)}</td></tr>`).join('') || '<tr><td colspan="3">Nenhuma</td></tr>'}</table>
   <h2>Operações assistidas</h2><table><tr><th>Data</th><th>Equipamento</th><th>Itens a treinar</th><th>Parecer</th></tr>${ops.map(o => `<tr><td>${fd(o.data)}</td><td>${esc(o.modelo || nomeE(o.equipId))}</td><td>${opSim(o).length}</td><td>${esc(o.parecer)}</td></tr>`).join('') || '<tr><td colspan="4">Nenhuma</td></tr>'}</table>`, txtProf(id));
 }
 async function certificado(avalId) {
  const a = D.aval.find(x => x.id === avalId), p = P(a.profId) || {};
- const teo = D.aval.filter(x => x.profId === a.profId && x.tipo === 'teorica' && x.resultado === 'Aprovado').pop();
+ const pra = a.tipo === 'pratica' ? a : D.aval.filter(x => x.profId === a.profId && x.tipo === 'pratica' && x.resultado === 'Aprovado' && x.modelo.toLowerCase() === (a.modelo || '').toLowerCase()).sort(ordAval).pop();
+ const teo = D.aval.filter(x => x.profId === a.profId && x.tipo === 'teorica' && x.resultado === 'Aprovado').sort(ordAval).pop();
+ const hab = (p.nr12 || []).find(n => n.avalId === a.id);
  relatorio('Certificado NR12', `<div class="cert"><img src="${LOGO}" alt="" style="width:90px;margin:0 auto"><h1>CERTIFICADO</h1><p>Treinamento de operação — NR-12</p><p>Certificamos que</p><div><span class="nm">${esc(p.nome)}</span></div>
-  <p>${p.matricula ? 'matrícula ' + esc(p.matricula) + ', ' : ''}concluiu com aproveitamento o treinamento ${a.cat === 'adicional' ? 'prático complementar' : (teo ? 'teórico e prático' : 'prático')} para operação do equipamento <b>${esc(a.modelo)}</b>,
-  com carga horária de <b>${a.cat === 'adicional' ? esc(a.carga) : (Number(teo?.carga || 0) + Number(a.carga || 0)) || esc(a.carga)} horas</b>, obtendo ${a.total}/20 pontos na avaliação prática${teo ? ` e ${teo.pct}% na avaliação teórica` : ''}.</p>
-  <p>Data de conclusão: ${fd(a.data)}${(p.nr12 || []).find(n => n.avalId === a.id)?.validade ? ' · Válido até ' + fd(p.nr12.find(n => n.avalId === a.id).validade) : ''}</p>
-  ${sigs([[`${D.cfg.instrutor} — ${D.cfg.cargo}`, a.assinI], [`${p.nome || ''} — Profissional`, a.assin]])}<p style="font-size:11px;color:#555;margin-top:20px">${D.cfg.empresa ? esc(D.cfg.empresa) + ' · ' : ''}Registro ${esc(a.num)} · Emissão sujeita à autorização da empresa</p></div>`,
-  `*CERTIFICADO NR12*\n${p.nome}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}\nEquipamento: *${a.modelo}*\nConclusão: ${fd(a.data)} · Nota prática ${a.total}/20\nInstrutor: ${D.cfg.instrutor}`);
+  <p>${p.matricula ? 'matrícula ' + esc(p.matricula) + ', ' : ''}concluiu com aproveitamento o treinamento NR-12 para operação do veículo <b>${esc(a.modelo)}</b>, com carga horária de <b>${esc(a.carga || '')} horas</b>${pra && pra !== a ? `, após aprovação na prática de direção (${pra.total}/20)` : a.tipo === 'pratica' ? `, obtendo ${a.total}/20 pontos na avaliação prática` : ''}${teo ? ` e na prova teórica (${teo.pct}%)` : ''}.</p>
+  <p>Data de conclusão: ${fd(a.data)}${hab?.validade ? ' · Válido até ' + fd(hab.validade) : ''}</p>
+  ${sigs([[`${D.cfg.instrutor} — ${D.cfg.cargo}`, a.assinI], [`${p.nome || ''} — Motorista`, a.assin]])}<p style="font-size:11px;color:#555;margin-top:20px">${D.cfg.empresa ? esc(D.cfg.empresa) + ' · ' : ''}Registro ${esc(a.num)} · Emissão sujeita à autorização da empresa</p></div>`,
+  `*CERTIFICADO NR12*\n${p.nome}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}\nVeículo: *${a.modelo}*\nTreinamento de ${a.carga || ''}h concluído em ${fd(a.data)}\nInstrutor: ${D.cfg.instrutor}`);
 }
 
 /* ================= WHATSAPP ================= */
 const linhaRod = () => `\n\n_${D.cfg.instrutor} · ${D.cfg.cargo}_\n_Enviado pelo MasterDriver360_`;
 function txtVist(id) { const v = D.vist.find(x => x.id === id), nc = v.itens.filter(i => i.r === 'NC'); return `*VISTORIA ${v.num}*\n${nomeE(v.equipId)}\n${fd(v.data)} ${v.hora || ''}${v.turno ? ' · Turno ' + v.turno : ''}${v.medidor ? ' · ' + v.medidor : ''}\nResponsável: ${nomeP(v.profId)}\n\n*Parecer: ${v.parecer.toUpperCase()}*\nC ${v.itens.filter(i => i.r === 'C').length} · NC ${nc.length} · NA ${v.itens.filter(i => i.r === 'NA').length} · NV ${v.itens.filter(i => i.r === 'NV').length}${nc.length ? '\n\n*Não conformidades:*\n' + nc.map(i => `• ${i.d}${i.c ? ' (CRÍTICO)' : ''}: ${i.obs}${i.acao ? ' → ' + i.acao : ''}`).join('\n') : ''}${v.obs ? '\n\nObs.: ' + v.obs : ''}${linhaRod()}`; }
-function txtAval(id) { const a = D.aval.find(x => x.id === id), p = P(a.profId) || {}; return `*AVALIAÇÃO ${a.tipo === 'teorica' ? 'TEÓRICA' : 'PRÁTICA'} ${a.num}*\n${p.nome}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}\nEquipamento: ${a.modelo || '—'}\nData: ${fd(a.data)}\n\n${a.tipo === 'teorica' ? `Acertos: ${a.acertos}/${a.total} (*${a.pct}%*) · mínimo ${a.min}%` : CRITERIOS.map((c, i) => `• ${c}: ${a.notas[i]}/4`).join('\n') + `\n*Total: ${a.total}/20*${a.falhaCrit ? '\n⚠ Falha crítica: ' + a.falhaDesc : ''}`}\n\n*Resultado: ${a.resultado.toUpperCase()}*${a.tipo === 'pratica' && a.resultado === 'Aprovado' ? `\nNR12 concedida: ${a.modelo}` : ''}${a.parecer ? '\n\n' + a.parecer : ''}${linhaRod()}`; }
+function txtAval(id) { const a = D.aval.find(x => x.id === id), p = P(a.profId) || {}; const res = a.tipo === 'nr12' ? (a.resultado === 'Aprovado' ? 'CONCLUÍDO — NR12 CONCEDIDA' : 'NÃO CONCLUÍDO') : a.resultado.toUpperCase(); return `*${rotAval(a).toUpperCase()} ${a.num || ''}*\n${p.nome}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}${a.modelo ? '\nVeículo: ' + a.modelo : ''}\nData: ${fd(a.data)}${a.carga ? ' · ' + a.carga + 'h' : ''}\n\n${a.tipo === 'teorica' ? `Nota: *${a.pct}%* · mínimo ${a.min}%\n` : a.tipo === 'pratica' ? CRITERIOS.map((c, i) => `• ${c}: ${a.notas[i]}/4`).join('\n') + `\n*Total: ${a.total}/20*${a.falhaCrit ? '\nFalha crítica: ' + a.falhaDesc : ''}\n` : a.tipo === 'entrevista' && (a.itens || []).length ? a.itens.map(t => '• ' + t).join('\n') + '\n' : ''}\n*Resultado: ${res}*${a.tipo === 'pratica' && a.resultado === 'Aprovado' ? '\nPróxima etapa: treinamento NR12' : ''}${a.parecer ? '\n\n' + a.parecer : ''}${a.obs ? '\n\n' + a.obs : ''}${linhaRod()}`; }
 function txtOp(id) { const o = D.op.find(x => x.id === id), p = P(o.profId) || {}, sim = opSim(o), it = o.itens || []; return `*OPERAÇÃO ASSISTIDA ${o.num}*\n${p.nome}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}\n${o.funcao ? o.funcao + ' · ' : ''}${o.modelo || nomeE(o.equipId)}\n${fd(o.data)}${o.obra ? ' · Obra ' + o.obra : ''}\n\n*Parecer: ${o.parecer}*${o.reav ? ' — reavaliar' : ''}\nSatisfatório ${it.filter(i => i.k === 'S').length} · Parcial ${it.filter(i => i.k === 'P').length} · Não conhece ${it.filter(i => i.k === 'NC').length}${sim.length ? '\n\n*Necessidade de treinamento:*\n' + sim.map(i => '• ' + i.d).join('\n') : '\n\nSem necessidade de treinamento.'}${o.obs ? '\n\n' + o.obs : ''}${linhaRod()}`; }
 function txtReo(id) { const r = D.reo.find(x => x.id === id), p = P(r.profId) || {}; return `*REORIENTAÇÃO NA OPERAÇÃO ${r.num}*\n${p.nome}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}\n${r.modelo || ''}\n${fd(r.data)}${r.carga ? ' · ' + r.carga + 'h' : ''}${r.obra ? ' · Obra ' + r.obra : ''}\n\n*Itens treinados:*\n${r.itens.filter(i => i.x).map(i => '• ' + i.d).join('\n')}${r.obs ? '\n\n' + r.obs : ''}${linhaRod()}`; }
 function txtFreio(id) { const f = D.freio.find(x => x.id === id), p = P(f.profId) || {}, { linhas, mx } = resumoFreio(f); return `*TEMPERATURA FREIO A FRIO ${f.num}*\n${f.marca} ${f.modelo}${f.tag ? ' · TAG ' + f.tag : ''}\n${fd(f.data)} ${f.hora || ''}${f.obra ? ' · Obra ' + f.obra : ''}\nMotorista: ${p.nome || '—'}${p.matricula ? ' (mat. ' + p.matricula + ')' : ''}\n\n${linhas.map(l => `Eixo ${l.e}: E ${isNaN(l.a) ? '—' : l.a + '°C'} | D ${isNaN(l.b) ? '—' : l.b + '°C'}`).join('\n')}\n\nMaior temperatura: *${freioMax(f) ?? '—'} °C*${mx ? `\nMaior diferença: ${mx.d.toFixed(1).replace('.0', '')} °C (eixo ${mx.e})` : ''}${f.obs ? '\n\n' + f.obs : ''}${linhaRod()}`; }
 function txtFalha(id) { const f = D.falha.find(x => x.id === id); return `*FALHA / DEFEITO ${f.num || ''}*\n${nomeE(f.equipId)}\n${fd(f.data)} · Gravidade: *${f.gravidade}* · ${f.status}\n\n${f.sintoma}${f.obsInstrutor ? '\nObservação: ' + f.obsInstrutor : ''}${f.acao ? '\nAção: ' + f.acao : ''}${f.prazo ? '\nPrazo: ' + fd(f.prazo) : ''}${f.diagnostico ? '\nDiagnóstico: ' + f.diagnostico : ''}${linhaRod()}`; }
 function txtTrein(id) { const t = D.trein.find(x => x.id === id); return `*${t.tipo.toUpperCase()}*\n${t.tema}\n${fd(t.data)}${t.carga ? ' · ' + t.carga + 'h' : ''}${t.local ? ' · ' + t.local : ''}\n\n*Presentes (${(t.part || []).length}):*\n${(t.part || []).map(p => '• ' + nomeP(p.id)).join('\n')}${linhaRod()}`; }
 function txtDds(id) { const d = D.dds.find(x => x.id === id); return `*${d.tipo} — ${d.tema}*\n${fd(d.data)}${d.local ? ' · ' + d.local : ''}\n${d.conteudo ? '\n' + d.conteudo + '\n' : ''}\nParticipantes: ${(d.part || []).length}${linhaRod()}`; }
-function txtProf(id) { const p = P(id); return `*FICHA — ${p.nome}*${p.matricula ? '\nMatrícula: ' + p.matricula : ''}\nSituação: ${etapa(p).t}\n\n*NR12:*\n${(p.nr12 || []).map(n => `• ${n.modelo} (${fd(n.data)}${n.validade ? ', até ' + fd(n.validade) : ''})`).join('\n') || 'Nenhuma'}${linhaRod()}`; }
+function txtProf(id) { const p = P(id), n = advN(p); return `*FICHA — ${p.nome}*${p.matricula ? '\nMatrícula: ' + p.matricula : ''}\nSituação: ${etapa(p).t}\nAdvertências: ${n}\n\n*NR12:*\n${(p.nr12 || []).map(x => `• ${x.modelo} (${fd(x.data)}${x.validade ? ', até ' + fd(x.validade) : ''})`).join('\n') || 'Nenhuma'}${linhaRod()}`; }
 function zap(txt) {
  const abrir = num => { const n = String(num || '').replace(/\D/g, ''); const a = document.createElement('a'); a.href = `https://wa.me/${n ? (n.length <= 11 ? '55' + n : n) : ''}?text=${encodeURIComponent(txt)}`; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
  const s = D.cfg.superiores;
@@ -1726,7 +1783,7 @@ V.rel_init = () => {
 /* ================= PERFIL / CONFIGURAÇÕES ================= */
 V.perfil = () => head('Perfil e configurações') + `
  <form class="card" id="fCfg"><h3>${ic('user')} Dados do instrutor</h3><div class="grid">${campos([{ k: 'instrutor', l: 'Nome', req: 1 }, { k: 'cargo', l: 'Cargo' }, { k: 'empresa', l: 'Empresa' }, { k: 'departamento', l: 'Departamento' }, { k: 'obra', l: 'Obra padrão' }, { k: 'contrato', l: 'Contrato' }, { k: 'telefone', l: 'Telefone', t: 'tel' }], D.cfg)}</div>
-  <h3 style="margin-top:8px">${ic('exam')} Regras de avaliação</h3><div class="grid">${campos([{ k: 'minTeorica', l: 'Teórica: aprova com no mínimo (%)', im: 'numeric' }, { k: 'minPratica', l: 'Prática: aprova com no mínimo (% de 20 pontos)', im: 'numeric' }, { k: 'cargaTeorica', l: 'Carga do treinamento teórico (h)', im: 'numeric' }, { k: 'cargaPratica', l: 'Carga da prática inicial (h)', im: 'numeric' }, { k: 'cargaAdicional', l: 'Carga da NR12 adicional (h)', im: 'numeric' }, { k: 'validadeNR12', l: 'Validade da NR12 em meses (0 = sem validade)', im: 'numeric' }], D.cfg)}</div>
+  <h3 style="margin-top:8px">${ic('exam')} Regras de avaliação</h3><div class="grid">${campos([{ k: 'minTeorica', l: 'Prova teórica: aprova com no mínimo (%)', im: 'numeric' }, { k: 'minPratica', l: 'Prática: aprova com no mínimo (% de 20 pontos)', im: 'numeric' }, { k: 'cargaPratica', l: 'Carga da prática de direção (h)', im: 'numeric' }, { k: 'cargaTreino', l: 'Carga do treinamento NR12 (h)', im: 'numeric' }, { k: 'validadeNR12', l: 'Validade da NR12 em meses (0 = sem validade)', im: 'numeric' }], D.cfg)}</div>
   <div class="acts end"><button class="btn am" type="submit">Salvar dados</button></div></form>
  <div class="card"><h3>${ic('zap')} Superiores no WhatsApp</h3><p class="muted" style="margin-top:0">Os relatórios vão direto para esses contatos.</p><div class="list" id="supL"></div>
   <div class="grid" style="margin-top:12px"><div class="fld"><label for="sN">Nome</label><input id="sN" placeholder="Ex.: Supervisor João"></div><div class="fld"><label for="sZ">WhatsApp com DDD</label><input id="sZ" type="tel" inputmode="tel" placeholder="(14) 99999-9999"></div></div><button class="btn ln" id="sAdd">${ic('plus')}Adicionar contato</button></div>
@@ -1740,7 +1797,7 @@ V.perfil = () => head('Perfil e configurações') + `
  <div class="card"><h3>${ic('shield')} Segurança</h3><div class="acts"><button class="btn ln" id="segS">Trocar usuário e senha</button><button class="btn ln" id="segP">Trocar PIN</button><button class="btn ln" id="segX" style="color:var(--er)">Apagar todos os dados</button></div></div>
  <p class="muted" style="text-align:center">MasterDriver360 v${VERSAO} · WC — Desenvolvimento de Software</p>`;
 V.perfil_init = () => {
- $('#fCfg').onsubmit = e => { e.preventDefault(); if (!validar($('#fCfg'))) return; lerCampos($('#fCfg'), D.cfg); ['minTeorica', 'minPratica', 'cargaTeorica', 'cargaPratica', 'cargaAdicional', 'validadeNR12'].forEach(k => D.cfg[k] = Number(String(D.cfg[k]).replace(',', '.')) || 0); salvar(); toast('Dados salvos'); };
+ $('#fCfg').onsubmit = e => { e.preventDefault(); if (!validar($('#fCfg'))) return; lerCampos($('#fCfg'), D.cfg); ['minTeorica', 'minPratica', 'cargaPratica', 'cargaTreino', 'validadeNR12'].forEach(k => D.cfg[k] = Number(String(D.cfg[k]).replace(',', '.')) || 0); salvar(); toast('Dados salvos'); };
  const sup = () => { $('#supL').innerHTML = D.cfg.superiores.map((s, i) => `<div class="row" style="cursor:default"><div class="mn"><div class="t">${esc(s.nome)}</div><div class="s">${esc(s.zap)}</div></div><button class="iconbtn" style="background:var(--erb);color:var(--er)" data-rs="${i}" aria-label="Remover">${ic('trash')}</button></div>`).join('') || '<div class="muted">Nenhum contato. Sem contato, o WhatsApp abre para você escolher.</div>'; $$('[data-rs]').forEach(b => b.onclick = () => { D.cfg.superiores.splice(+b.dataset.rs, 1); salvar(); sup(); }); };
  sup();
  $('#sAdd').onclick = () => { const n = $('#sN').value.trim(), z = $('#sZ').value.replace(/\D/g, ''); if (!n || z.length < 10) return toast('Informe nome e WhatsApp com DDD'); D.cfg.superiores.push({ nome: n, zap: z }); salvar(); $('#sN').value = $('#sZ').value = ''; sup(); };
@@ -1941,11 +1998,11 @@ const TOUR = [
  ['inicio', '#bnav|#side', 'Como navegar', 'Use o menu para ir a qualquer módulo. No celular, o botão amarelo Novo abre a lista de tudo o que dá para registrar.'],
  ['equip', '#segAb', 'Equipamentos: frota e catálogo', 'Em Frota ficam as suas unidades, com nº de frota/TAG e placa. No Catálogo estão os modelos da linha branca e da linha amarela, separados por marca.'],
  ['equipF', '#pick', 'Cadastrar uma unidade', 'Toque em Escolher modelo do catálogo, digite parte do nome (ex.: 4144, FMX, 777) e depois informe frota/TAG e placa. Modelo novo entra no catálogo sozinho.'],
- ['prof', '.ph .btn', 'Motoristas e operadores', 'Cadastre nome, matrícula, função e data de admissão. Na ficha de cada um aparece a trilha: teórica, prática e as NR12 de cada equipamento.'],
- ['avalNova', '.tiles', 'Avaliações e NR12', 'Escolha Teórica (prova do treinamento), Prática (NR12 inicial) ou NR12 de outro equipamento (prática de 4h para um modelo novo).'],
- ['avalT', '#tMo', 'Avaliação teórica', 'Aplique a prova pelo banco de questões ou só lance os acertos da prova feita no papel. O app calcula a porcentagem e aprova a partir do mínimo configurado.'],
- ['avalP', '#pCr', 'Avaliação prática', 'Dê nota de 0 a 4 em cada critério. Falha crítica reprova direto. Aprovado, a NR12 daquele modelo entra sozinha no cadastro do motorista e o certificado fica pronto.'],
- ['quest', '#qImp', 'Banco de questões', 'Cadastre as questões da prova uma a uma ou cole várias de uma vez, com as alternativas a) b) c) d) e a linha Resposta.'],
+ ['prof', '#fEt', 'Motoristas e etapas', 'Os filtros mostram em que etapa cada motorista está: entrevista, prova teórica, prática, treinamento NR12 ou habilitado. A cor da borda mostra as advertências: verde, amarela, laranja e vermelha.'],
+ ['avalNova', '.tiles', 'A sequência do motorista novo', 'Primeiro a entrevista; aprovado, a prova teórica; aprovado, a prática de direção de 2h; aprovado, o treinamento NR12 de 8h, que libera a NR12 do veículo e o certificado.'],
+ ['avalT', '#tN', 'Prova teórica', 'A prova é impressa e aplicada pela empresa. Aqui você só digita a nota que o motorista tirou, e o app aprova ou reprova pelo mínimo configurado.'],
+ ['avalP', '#pCr', 'Prática de direção', 'Escolha o modelo do veículo e dê nota de 0 a 4 em cada critério. Falha crítica reprova direto. Aprovado, o motorista segue para o treinamento NR12.'],
+ ['avalN', '#nRes', 'Treinamento NR12', 'Ao marcar Concluído, a NR12 daquele veículo entra no cadastro do motorista e o certificado fica pronto para imprimir.'],
  ['vistF', '#vCk|#main .card', 'Vistoria com checklist', 'Selecione o equipamento e marque C, NC, NA ou NV. O botão Marcar pendentes como C economiza tempo: depois é só tocar nos itens com problema. Item crítico com problema impede o Apto.'],
  ['opF', '#oIt|#main .card', 'Operação assistida', 'Os 47 itens do formulário RA-067-039. Toque em Não conhece, Parcial ou Satisfatório e a necessidade de treinamento se marca sozinha. Os atalhos marcam Não se aplica de uma vez.'],
  ['reoF', '#rIt|#main .card', 'Reorientação na operação', 'Marque com X o que foi treinado. Abrindo pela operação assistida, os itens que precisam de treinamento já vêm marcados.'],
@@ -1982,7 +2039,7 @@ function posTour() {
 }
 function oferecerTour() {
  if (D.cfg.tourVisto) return;
- modal(`<h3>${ic('wheel')} Primeira vez por aqui?</h3><p>Faça um tour rápido: em 21 passos o app mostra onde fica cada coisa e como trocar o papel pelo celular.</p><div class="acts end"><button class="btn ln" id="tNo">Agora não</button><button class="btn am" id="tSi">Fazer o tour</button></div>`);
+ modal(`<h3>${ic('wheel')} Primeira vez por aqui?</h3><p>Faça um tour rápido: em poucos passos o app mostra onde fica cada coisa e como trocar o papel pelo celular.</p><div class="acts end"><button class="btn ln" id="tNo">Agora não</button><button class="btn am" id="tSi">Fazer o tour</button></div>`);
  $('#tNo').onclick = () => { D.cfg.tourVisto = true; salvar(); fechar(); toast('O tour fica em Perfil e no Início'); };
  $('#tSi').onclick = iniciarTour;
 }
