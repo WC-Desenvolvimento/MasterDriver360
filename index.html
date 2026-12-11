@@ -304,7 +304,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.2.0';
+const VERSAO = '1.2.1';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -1468,7 +1468,8 @@ V.reoV_init = id => ligarAcoes('reo', id);
 
 /* ================= TEMPERATURA FREIO A FRIO ================= */
 const LADOS = n => Array.from({ length: n }, (_, i) => i + 1);
-const rodaDupla = (n, e) => n >= 4 ? e >= 3 : e >= 2;
+/* eixos dianteiros com 1 pneu de cada lado: 1 (2 e 3 eixos), 2 (4 eixos), 3 (5 eixos); os demais com rodado duplo */
+const rodaDupla = (n, e) => e > (n >= 5 ? 3 : n === 4 ? 2 : 1);
 const freioMax = f => { const v = Object.values(f.t || {}).map(Number).filter(x => !isNaN(x) && x !== 0); return v.length ? Math.max(...v) : null; };
 const rowFreio = f => `<div class="row" data-go="freioV|${f.id}"><div class="mn"><div class="t">${esc(f.marca || '')} ${esc(f.modelo || '')}${f.tag ? ' · TAG ' + esc(f.tag) : ''}</div><div class="s">${fd(f.data)} · ${esc(nomeP(f.profId))}</div></div><div class="r"><span class="tag t-az">Máx. ${freioMax(f) ?? '—'} °C</span></div></div>`;
 V.freio = () => head('Temperatura freio a frio', 'Relatório de inspeção da temperatura das rodas', `<button class="btn am" data-go="freioF">${ic('plus')}Nova inspeção</button>`) + `<div class="search"><input id="bq" type="search" placeholder="Buscar modelo, TAG, motorista…"></div><div class="list" id="lst"></div>`;
@@ -1507,7 +1508,7 @@ V.freioF_init = () => {
  if (!FR) return;
  const draw = () => { $('#fDg').innerHTML = diagramaFreio(FR.eixos, FR.t, true); resumo(); };
  const resumo = () => { const { mx } = resumoFreio(FR); const m = freioMax(FR); $('#fRs').innerHTML = m === null ? 'Preencha as temperaturas medidas.' : `Maior temperatura: <b>${m} °C</b>${mx ? ` · Maior diferença entre lados: <b>${mx.d.toFixed(1).replace('.0', '')} °C</b> no eixo ${mx.e}` : ''}`; };
- segUI('#fEx', ['2', '3', '4'], String(FR.eixos), v => { FR.eixos = +v; draw(); });
+ segUI('#fEx', ['2', '3', '4', '5'], String(FR.eixos), v => { FR.eixos = +v; draw(); });
  $('#fDg').oninput = e => { if (e.target.dataset.t) { FR.t[e.target.dataset.t] = e.target.value.trim(); resumo(); } };
  $('#fE').onchange = () => { const e = E($('#fE').value); if (!e) return; $('#fMa').value = e.marca || ''; $('#fMo').value = e.modelo || ''; $('#fTg').value = e.frota || ''; if (e.local) $('#fOb').value = e.local; };
  sigUI('#fSg', () => FR.assin, v => FR.assin = v, 'Assinatura do motorista');
