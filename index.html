@@ -141,6 +141,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 .tile i{width:42px;height:42px;border-radius:12px;background:#e4ecf8;display:grid;place-items:center;color:var(--az3)}
 .tile small{font-weight:600;color:var(--mut);font-size:12px}
 .alerts .row{cursor:pointer}
+.nrc{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;background:#e4ecf8;color:var(--az3);white-space:nowrap}
+.nrc.mais{background:var(--az);color:var(--am)}
 .tile i{font-style:normal;font-weight:900;font-size:20px}
 .adv{display:inline-flex;align-items:center;gap:4px;background:var(--c);color:#fff;font-weight:900;font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap}
 .advbox{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px;border:3px solid var(--c);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--c) 10%,#fff)}
@@ -325,7 +327,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.3.1';
+const VERSAO = '1.3.2';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -611,7 +613,7 @@ function validar(root) {
 }
 const vazio = (txt, icn = 'folder') => `<div class="empty">${ic(icn, 52)}<div>${txt}</div></div>`;
 const head = (t, sub = '', acts = '', voltar = '') => `<div class="ph">${voltar ? `<button class="iconbtn" style="background:#fff;color:var(--az);box-shadow:0 1px 3px #0002" data-go="${voltar}" aria-label="Voltar">${ic('back')}</button>` : ''}<h2>${t}</h2>${acts}${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
-const tagRes = r => { const m = { Aprovado: 'ok', Apto: 'ok', Satisfatório: 'ok', Encerrada: 'ok', Reprovado: 'er', 'Não apto': 'er', Insatisfatório: 'er', Aberta: 'er', Crítica: 'er', Alta: 'er' }; return `<span class="tag t-${m[r] || 'wa'}">${esc(r || '—')}</span>`; };
+const tagRes = r => { const m = { Concluído: 'ok', 'Não concluído': 'er', Aprovado: 'ok', Apto: 'ok', Satisfatório: 'ok', Encerrada: 'ok', Reprovado: 'er', 'Não apto': 'er', Insatisfatório: 'er', Aberta: 'er', Crítica: 'er', Alta: 'er' }; return `<span class="tag t-${m[r] || 'wa'}">${esc(r || '—')}</span>`; };
 const clsRes = r => ({ Aprovado: 'ok', Apto: 'ok', Satisfatório: 'ok', Encerrada: 'ok', Reprovado: 'er', 'Não apto': 'er', Insatisfatório: 'er', Aberta: 'er' }[r] || 'wa');
 
 /* ---------- busca de registros ---------- */
@@ -947,7 +949,7 @@ V.profV = id => {
   ${(p.nr12 || []).length ? `<div class="list">${p.nr12.map(x => { const d = x.validade ? diasAte(x.validade) : null; return `<div class="row ${d !== null && d < 0 ? 'er' : 'ok'}"><div class="mn"><div class="t">${esc(x.modelo)}</div><div class="s">Emitida ${fd(x.data)}${x.validade ? ' · válida até ' + fd(x.validade) : ''}</div></div><div class="r">${d !== null && d < 0 ? '<span class="tag t-er">Vencida</span>' : '<span class="tag t-ok">Válida</span>'}${x.avalId ? `<button class="btn ln sm" data-cert="${x.avalId}">${ic('print', 18)}Certificado</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="muted">Ainda sem NR12. Ela é liberada quando o treinamento NR12 do veículo é concluído.</div>'}
   <div class="acts"><button class="btn ln sm" id="relH">${ic('print', 18)}Ficha do motorista</button><button class="btn zap sm" id="zapH">${ic('zap', 18)}Enviar ficha</button></div></div>
  <div class="card"><h3>${ic('alert')} Advertências (${n})</h3><div class="list">${(p.adv || []).slice().sort((a, b) => b.data.localeCompare(a.data)).map((x, i, arr) => `<div class="row" style="cursor:default;border-left-color:${advCor(arr.length - i)}"><div class="mn"><div class="t">${esc(x.motivo)}</div><div class="s">${fd(x.data)}${x.obs ? ' · ' + esc(x.obs) : ''}</div></div><button class="iconbtn" style="background:var(--erb);color:var(--er)" data-rmadv="${x.id}" aria-label="Remover">${ic('trash')}</button></div>`).join('') || '<div class="muted">Nenhuma advertência registrada.</div>'}</div></div>
- <div class="card"><h3>${ic('exam')} Histórico das etapas (${av.length})</h3><div class="list">${av.map(rowAval).join('') || '<div class="muted">Nenhuma etapa registrada.</div>'}</div></div>
+ <div class="card"><h3>${ic('exam')} Histórico das etapas (${av.length})</h3><div class="list">${av.map(rowEtapa).join('') || '<div class="muted">Nenhuma etapa registrada.</div>'}</div></div>
  <div class="card"><h3>${ic('eye')} Operações assistidas (${ops.length})</h3><div class="list">${ops.map(rowOp).join('') || '<div class="muted">Nenhuma operação assistida.</div>'}</div></div>
  <div class="card"><h3>${ic('redo')} Reorientações (${D.reo.filter(r => r.profId === id).length})</h3><div class="list">${D.reo.filter(r => r.profId === id).map(rowReo).join('') || '<div class="muted">Nenhuma reorientação.</div>'}</div></div>
  <div class="card"><h3>${ic('cap')} Treinamentos (${tr.length})</h3><div class="list">${tr.map(rowTrein).join('') || '<div class="muted">Nenhum treinamento.</div>'}</div></div>`;
@@ -1174,11 +1176,41 @@ const TIPOS = { entrevista: 'Entrevista', teorica: 'Prova teórica', pratica: 'P
 const notaAval = a => a.tipo === 'teorica' ? (a.pct ?? 0) + '%' : a.tipo === 'pratica' ? a.total + '/20' : '';
 const rotAval = a => a.tipo === 'pratica' ? `Prática${a.cat === 'adicional' ? ' · outro veículo' : ''}` : a.tipo === 'nr12' ? 'Treinamento NR12' : TIPOS[a.tipo] || a.tipo;
 const rowAval = a => `<div class="row ${clsRes(a.resultado)}" data-go="avalV|${a.id}"><div class="mn"><div class="t">${esc(nomeP(a.profId))}</div><div class="s">${rotAval(a)}${a.modelo ? ' · ' + esc(a.modelo) : ''} · ${fd(a.data)}</div></div><div class="r">${tagRes(a.resultado)}<span class="muted">${notaAval(a)}</span></div></div>`;
+const rowEtapa = a => `<div class="row ${clsRes(a.resultado)}" data-go="avalV|${a.id}"><div class="mn"><div class="t">${rotAval(a)}</div><div class="s">${a.modelo ? esc(a.modelo) + ' · ' : ''}${fd(a.data)}</div></div><div class="r">${tagRes(a.tipo === 'nr12' ? (a.resultado === 'Aprovado' ? 'Concluído' : 'Não concluído') : a.resultado)}<span class="muted">${notaAval(a)}</span></div></div>`;
 let fAv = '';
-V.aval = () => head('Etapas e NR12', 'Entrevista, prova teórica, prática, treinamento NR12 e certificados', `<button class="btn am" data-go="avalNova">${ic('plus')}Registrar etapa</button>`) + `
- <div class="search"><input id="bq" type="search" placeholder="Buscar motorista, modelo…"><div class="seg" id="sgA">${[['', 'Todas'], ['entrevista', 'Entrevistas'], ['teorica', 'Teóricas'], ['pratica', 'Práticas'], ['nr12', 'NR12']].map(([v, l]) => `<button data-v="${v}" class="${fAv === v ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="list" id="lst"></div>`;
+/* Lista agrupada: um motorista por linha, com a etapa atual e a quantidade de NR12 */
+V.aval = () => head('Etapas e NR12', 'Um motorista por linha · toque para ver as etapas e as NR12 dele', `<button class="btn am" data-go="avalNova">${ic('plus')}Registrar etapa</button>`) + `
+ <div class="search"><input id="bq" type="search" placeholder="Buscar motorista, matrícula, modelo…"><div class="seg" id="sgA">${[['', 'Todos'], ['entrevista', 'Entrevista'], ['teorica', 'Teórica'], ['pratica', 'Prática'], ['nr12', 'Com NR12']].map(([v, l]) => `<button data-v="${v}" class="${fAv === v ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="list" id="lst"></div>`;
+const rowMotorista = p => {
+ const av = D.aval.filter(a => a.profId === p.id).sort(ordAval), ul = av[av.length - 1], st = etapa(p), nr = p.nr12 || [];
+ const mods = nr.map(x => x.modelo), resumo = mods.length ? mods.slice(0, 2).join(', ') + (mods.length > 2 ? ` +${mods.length - 2}` : '') : '';
+ return `<div class="row" style="border-left-color:${st.c === 'ok' ? 'var(--ok)' : st.c === 'er' ? 'var(--er)' : 'var(--am2)'}" data-mot="${p.id}"><div class="mn"><div class="t">${esc(p.nome)}${p.matricula ? ` <span class="muted" style="font-weight:600">· ${esc(p.matricula)}</span>` : ''}</div>
+  <div class="s">${ul ? `Última: ${rotAval(ul)}${ul.modelo ? ' · ' + esc(ul.modelo) : ''} · ${fd(ul.data)}` : 'Nenhuma etapa registrada'}${resumo ? `<br>NR12: ${esc(resumo)}` : ''}</div></div>
+  <div class="r"><span class="tag t-${st.c === 'ok' ? 'ok' : st.c === 'er' ? 'er' : 'wa'}">${st.t}</span>${nr.length ? `<span class="nrc ${nr.length >= 2 ? 'mais' : ''}">${ic('award', 14)}${nr.length} NR12</span>` : ''}</div></div>`;
+};
+function fichaNR12(pid) {
+ const p = P(pid); if (!p) return; const nr = p.nr12 || [], st = etapa(p), nx = proxima(p);
+ const av = D.aval.filter(a => a.profId === pid).sort((a, b) => ordAval(b, a));
+ modal(`<h3>${ic('user')} ${esc(p.nome)}</h3><p class="muted" style="margin-top:-6px">${esc(p.funcao || '')}${p.matricula ? ' · Matrícula ' + esc(p.matricula) : ''} · ${st.t}</p>
+ <h3 style="font-size:17px;margin-top:6px">${ic('award')} NR12 (${nr.length})</h3>
+ <div class="list">${nr.map(x => `<div class="row ok" style="cursor:default"><div class="mn"><div class="t">${esc(x.modelo)}</div><div class="s">Emitida em ${fd(x.data)}${x.validade ? ' · válida até ' + fd(x.validade) : ''}</div></div>${x.avalId ? `<button class="btn ln sm" data-cert="${x.avalId}">${ic('print', 18)}Certificado</button>` : ''}</div>`).join('') || '<div class="muted">Ainda sem NR12.</div>'}</div>
+ <h3 style="font-size:17px;margin-top:14px">${ic('exam')} Etapas (${av.length})</h3>
+ <div class="list" style="max-height:34vh;overflow:auto">${av.map(rowEtapa).join('') || '<div class="muted">Nenhuma etapa registrada.</div>'}</div>
+ <div class="acts" style="margin-top:12px"><button class="btn am" data-go="${nx.go}">${ic('wheel')}${esc(nx.l)}</button><button class="btn ln" data-go="profV|${pid}">${ic('user')}Abrir ficha completa</button><button class="btn ln" id="fnX">Fechar</button></div>`);
+ $('#fnX').onclick = fechar;
+ $$('.mod [data-cert]').forEach(b => b.onclick = () => certificado(b.dataset.cert));
+}
 V.aval_init = () => {
- const draw = () => { const q = $('#bq').value.toLowerCase(); const l = D.aval.filter(a => (!fAv || a.tipo === fAv) && [nomeP(a.profId), a.modelo, a.num].join(' ').toLowerCase().includes(q)).sort((a, b) => b.data.localeCompare(a.data)); $('#lst').innerHTML = l.map(rowAval).join('') || vazio(D.aval.length ? 'Nada encontrado.' : 'Nenhuma etapa registrada ainda.', 'exam'); };
+ const draw = () => {
+  const q = $('#bq').value.toLowerCase();
+  const l = D.prof.filter(p => {
+   const av = D.aval.filter(a => a.profId === p.id);
+   if (fAv === 'nr12') { if (!(p.nr12 || []).length) return false; } else if (fAv) { if (!av.some(a => a.tipo === fAv)) return false; } else if (!av.length && !(p.nr12 || []).length) return false;
+   return [p.nome, p.matricula, ...av.map(a => a.modelo), ...(p.nr12 || []).map(x => x.modelo)].join(' ').toLowerCase().includes(q);
+  }).sort((a, b) => { const ua = D.aval.filter(x => x.profId === a.id).sort(ordAval).pop(), ub = D.aval.filter(x => x.profId === b.id).sort(ordAval).pop(); return (ub?.data || '').localeCompare(ua?.data || '') || a.nome.localeCompare(b.nome); });
+  $('#lst').innerHTML = l.map(rowMotorista).join('') || vazio(D.aval.length ? 'Nenhum motorista neste filtro.' : 'Nenhuma etapa registrada ainda.<br><br><button class="btn am" data-go="avalNova">Registrar a primeira</button>', 'exam');
+  $$('[data-mot]').forEach(r => r.onclick = () => fichaNR12(r.dataset.mot));
+ };
  $('#bq').oninput = draw; $('#sgA').onclick = e => { const b = e.target.closest('button'); if (!b) return; fAv = b.dataset.v; $$('#sgA button').forEach(x => x.classList.toggle('on', x === b)); draw(); }; draw();
 };
 const modelos = () => [...new Set([...D.equip.map(e => `${e.marca ? e.marca + ' ' : ''}${e.modelo}`), ...catalogo().map(nomeModelo)])];
