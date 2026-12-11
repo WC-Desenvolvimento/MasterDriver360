@@ -181,6 +181,26 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 .tb button{min-height:34px;padding:0 10px;border-radius:99px;border:1.5px solid var(--li);background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--mut)}
 .tb button.on{background:var(--az);border-color:var(--az);color:#fff}
 .tb button.on[data-t=SIM]{background:var(--er);border-color:var(--er)}
+/* pneus */
+.pleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 12px;font-size:13px;font-weight:700;color:var(--mut)}.pleg span{display:inline-flex;align-items:center;gap:6px}
+.pc{width:40px;height:40px;border-radius:10px;border:2px solid var(--li);background:#fff;font-weight:900;font-size:15px;cursor:pointer;color:var(--mut);display:inline-grid;place-items:center}
+.pleg .pc,.row .pc{width:26px;height:26px;font-size:12px;border-radius:7px;cursor:default}
+.pc.on.pc-F,.pc.on.pc-C,.pc.on.pc-E{background:var(--er);border-color:var(--er);color:#fff}
+.pc.on.pc-D{background:#ef7a00;border-color:#ef7a00;color:#fff}.pc.on.pc-R{background:var(--az3);border-color:var(--az3);color:#fff}
+.pleg .pc:not(.on){border-color:var(--az3);color:var(--az3)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:900px){.pgrid{grid-template-columns:300px minmax(0,1fr);align-items:start}.pdiag{position:sticky;top:76px}}
+.eixoP{border:2px solid var(--li);border-radius:14px;padding:12px;margin-bottom:12px}
+.eixoP h4{margin:0 0 10px;color:var(--az);font-size:16px}
+.lados{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:620px){.lados{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lado{background:#f6f8fb;border-radius:12px;padding:10px}.ll{font-size:12px;font-weight:800;color:var(--mut);margin-bottom:8px;text-transform:none}
+.pn{background:#fff;border:2px solid var(--li);border-radius:12px;padding:10px;margin-bottom:8px;transition:box-shadow .3s}
+.pn.flash{box-shadow:0 0 0 4px var(--am)}
+.pn .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.pn .ph small{color:var(--mut);font-weight:700}
+.pn .fx,.row .fx{display:flex;gap:6px;flex-wrap:wrap}
+.pn .nn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pn .nn input{min-height:42px}
+.tq{display:flex;align-items:center;gap:10px}.tq label{font-size:13px;font-weight:800;color:var(--az2);flex:none}.tq input{min-height:42px}
 /* freio a frio */
 .diag{max-width:560px;margin:0 auto}
 .eixo{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);align-items:end;gap:8px;margin-bottom:6px}
@@ -304,7 +324,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.2.1';
+const VERSAO = '1.3.0';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -370,6 +390,7 @@ const IC = {
  ul: '<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>',
  q: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17v.5"/>',
  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+ tire: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/>',
  thermo: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v8"/>',
  redo: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>'
 };
@@ -466,7 +487,7 @@ function base() {
   cfg: { instrutor: 'Aldair Lopes da Silva', cargo: 'Instrutor Master Driver', empresa: 'Ápia', departamento: 'DEEQ/TREINAMENTO', obra: '', contrato: '', telefone: '', superiores: [], minTeorica: 70, minPratica: 70, validadeNR12: 0, bkAuto: true, bkUltimo: '', bkOnde: '', cargaTeorica: 8, cargaPratica: 2, cargaAdicional: 4, cargaTreino: 8, fluxo2: true, usuario: '', senhaH: '', pinH: '', seq: {} },
   ck: { branca: mkCk(CK_BRANCA), amarela: mkCk(CK_AMARELA) },
   opIt: { branca: mkItens(ITENS_OP_B), amarela: mkItens(ITENS_OP_A) }, catExtra: [], catOcultos: [],
-  equip: [], prof: [], vist: [], aval: [], quest: [], op: [], falha: [], trein: [], dds: [], bib: [], reo: [], freio: []
+  equip: [], prof: [], vist: [], aval: [], quest: [], op: [], falha: [], trein: [], dds: [], bib: [], reo: [], freio: [], pneu: []
  };
 }
 let D;
@@ -604,18 +625,18 @@ const optEquip = (v, linha) => opt(D.equip.filter(e => !linha || e.linha === lin
 const MENU = [
  { g: 'Principal' }, { v: 'inicio', l: 'Início', i: 'home' },
  { g: 'Cadastros' }, { v: 'equip', l: 'Equipamentos', i: 'truck' }, { v: 'prof', l: 'Motoristas e operadores', i: 'users' },
- { g: 'Registros de campo' }, { v: 'vist', l: 'Vistorias', i: 'check' }, { v: 'aval', l: 'Etapas e NR12', i: 'exam' }, { v: 'op', l: 'Operação assistida', i: 'eye' }, { v: 'freio', l: 'Temperatura freio a frio', i: 'thermo' }, { v: 'falha', l: 'Falhas e manutenção', i: 'wrench' },
+ { g: 'Registros de campo' }, { v: 'vist', l: 'Vistorias', i: 'check' }, { v: 'aval', l: 'Etapas e NR12', i: 'exam' }, { v: 'op', l: 'Operação assistida', i: 'eye' }, { v: 'falha', l: 'Falhas e manutenção', i: 'wrench' },
  { g: 'Capacitação' }, { v: 'reo', l: 'Reorientação na operação', i: 'redo' }, { v: 'trein', l: 'Treinamentos', i: 'cap' }, { v: 'dds', l: 'Segurança DDS/DDC', i: 'shield' }, { v: 'bib', l: 'Biblioteca técnica', i: 'book' },
  { g: 'Gestão' }, { v: 'rel', l: 'Relatórios e indicadores', i: 'chart' }, { v: 'perfil', l: 'Perfil e configurações', i: 'cog' }
 ];
 const BNAV = [['inicio', 'Início', 'home'], ['consultar', 'Consultar', 'search'], ['novo', 'Novo', 'plus'], ['arquivos', 'Arquivos', 'folder'], ['perfil', 'Perfil', 'user']];
-const GRUPO = { equip: 'consultar', prof: 'consultar', reo: 'arquivos', freio: 'arquivos', vist: 'arquivos', aval: 'arquivos', op: 'arquivos', falha: 'arquivos', trein: 'arquivos', dds: 'arquivos', bib: 'arquivos', quest: 'arquivos', rel: 'arquivos' };
+const GRUPO = { equip: 'consultar', prof: 'consultar', reo: 'arquivos', freio: 'arquivos', pneu: 'arquivos', vist: 'arquivos', aval: 'arquivos', op: 'arquivos', falha: 'arquivos', trein: 'arquivos', dds: 'arquivos', bib: 'arquivos', quest: 'arquivos', rel: 'arquivos' };
 let ST = { v: 'inicio', a: '' };
 const V = {};
 function go(v, a = '') {
  if (v === 'novo') return menuNovo();
  ST = { v, a };
- const raiz = v.replace(/[A-Z].*$/, '');
+ const raiz0 = v.replace(/[A-Z].*$/, ''), raiz = { freio: 'vist', pneu: 'vist' }[raiz0] || raiz0;
  $('#side').innerHTML = MENU.map(m => m.g ? `<div class="grp">${m.g}</div>` : `<a data-go="${m.v}" class="${raiz === m.v ? 'on' : ''}">${ic(m.i)}${m.l}</a>`).join('');
  const bn = GRUPO[raiz] || raiz;
  $('#bnav').innerHTML = BNAV.map(([k, l, i]) => `<a data-go="${k}" class="${k === 'novo' ? 'big' : ''} ${bn === k ? 'on' : ''}">${ic(i)}${l}</a>`).join('');
@@ -624,14 +645,14 @@ function go(v, a = '') {
  if (V[v + '_init']) V[v + '_init'](a);
  hidratar($('#main'));
  window.scrollTo(0, 0);
- try { if (location.hash.slice(1) !== raiz) history.replaceState(null, '', '#' + raiz); } catch (e) { }
+ try { if (location.hash.slice(1) !== raiz0) history.replaceState(null, '', '#' + raiz0); } catch (e) { }
 }
 document.addEventListener('click', e => {
  const g = e.target.closest('[data-go]');
  if (g) { e.preventDefault(); const [v, a] = g.dataset.go.split('|'); fechar(); go(v, a || ''); }
 });
 function menuNovo() {
- const it = [['vistF', 'Nova vistoria', 'check'], ['avalE', 'Entrevista', 'user'], ['avalT', 'Nota da prova teórica', 'exam'], ['avalP', 'Prática de direção', 'wheel'], ['avalN', 'Treinamento NR12', 'award'], ['opF', 'Operação assistida', 'eye'], ['reoF', 'Reorientação na operação', 'redo'], ['freioF', 'Temperatura freio a frio', 'thermo'], ['falhaF', 'Registrar falha / defeito', 'wrench'], ['treinF', 'Treinamento', 'cap'], ['ddsF', 'DDS / DDC', 'shield'], ['profF', 'Novo profissional', 'user'], ['equipF', 'Novo equipamento', 'truck']];
+ const it = [['vistF', 'Vistoria checklist', 'check'], ['avalE', 'Entrevista', 'user'], ['avalT', 'Nota da prova teórica', 'exam'], ['avalP', 'Prática de direção', 'wheel'], ['avalN', 'Treinamento NR12', 'award'], ['pneuF', 'Vistoria de pneus', 'tire'], ['freioF', 'Vistoria freio a frio', 'thermo'], ['opF', 'Operação assistida', 'eye'], ['reoF', 'Reorientação na operação', 'redo'], ['falhaF', 'Registrar falha / defeito', 'wrench'], ['treinF', 'Treinamento', 'cap'], ['ddsF', 'DDS / DDC', 'shield'], ['profF', 'Novo profissional', 'user'], ['equipF', 'Novo equipamento', 'truck']];
  modal(`<h3>O que você vai registrar?</h3><div class="tiles">${it.map(([v, l, i]) => `<button class="tile" data-go="${v}"><i>${ic(i)}</i>${l}</button>`).join('')}</div>`);
 }
 
@@ -665,7 +686,7 @@ V.inicio = () => {
  return `
  <section class="hero"><div><h2>${sd}, ${esc(D.cfg.instrutor.split(' ')[0] || 'instrutor')}</h2><p>${esc(D.cfg.cargo)}${D.cfg.empresa ? ' · ' + esc(D.cfg.empresa) : ''} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="btn am sm" data-tour style="position:relative;z-index:2">${ic('eye', 18)}Tour do app</button></section>
  <div class="qa">
-  <button data-go="vistF">${ic('check')}Nova vistoria</button>
+  <button data-go="vistNova">${ic('check')}Nova vistoria</button>
   <button data-go="avalNova">${ic('exam')}Etapas do motorista</button>
   <button data-go="opF">${ic('eye')}Operação assistida</button>
  </div>
@@ -686,14 +707,14 @@ V.inicio = () => {
  <h3 style="color:var(--az);margin:4px 0 10px">Módulos</h3>
  <div class="tiles">${MENU.filter(m => m.v && m.v !== 'inicio').map(m => `<button class="tile" data-go="${m.v}"><i>${ic(m.i)}</i>${m.l}<small>${contagem(m.v)}</small></button>`).join('')}</div>`;
 };
-function contagem(v) { const n = { reo: D.reo, freio: D.freio, equip: D.equip, prof: D.prof, vist: D.vist, aval: D.aval, op: D.op, falha: D.falha, trein: D.trein, quest: D.quest, dds: D.dds, bib: D.bib }[v]; return n ? `${n.length} registro${n.length === 1 ? '' : 's'}` : ''; }
+function contagem(v) { const n = { reo: D.reo, freio: D.freio, pneu: D.pneu, equip: D.equip, prof: D.prof, vist: { length: D.vist.length + D.pneu.length + D.freio.length }, aval: D.aval, op: D.op, falha: D.falha, trein: D.trein, quest: D.quest, dds: D.dds, bib: D.bib }[v]; return n ? `${n.length} registro${n.length === 1 ? '' : 's'}` : ''; }
 V.inicio_init = () => { const b = $('[data-tour]'); if (b) b.onclick = iniciarTour; };
 V.consultar = () => head('Consultar', 'Equipamentos e profissionais cadastrados') + `<div class="tiles">
  <button class="tile" data-go="equip"><i>${ic('truck')}</i>Equipamentos<small>${contagem('equip')}</small></button>
  <button class="tile" data-go="prof"><i>${ic('users')}</i>Motoristas e operadores<small>${contagem('prof')}</small></button>
  <button class="tile" data-go="bib"><i>${ic('book')}</i>Biblioteca técnica<small>${contagem('bib')}</small></button>
 </div>`;
-V.arquivos = () => head('Arquivos', 'Todos os registros e relatórios') + `<div class="tiles">${MENU.filter(m => ['vist', 'aval', 'op', 'reo', 'freio', 'falha', 'trein', 'dds', 'rel'].includes(m.v)).map(m => `<button class="tile" data-go="${m.v}"><i>${ic(m.i)}</i>${m.l}<small>${contagem(m.v)}</small></button>`).join('')}</div>`;
+V.arquivos = () => head('Arquivos', 'Todos os registros e relatórios') + `<div class="tiles">${MENU.filter(m => ['vist', 'aval', 'op', 'reo', 'falha', 'trein', 'dds', 'rel'].includes(m.v)).map(m => `<button class="tile" data-go="${m.v}"><i>${ic(m.i)}</i>${m.l}<small>${contagem(m.v)}</small></button>`).join('')}</div>`;
 V.avalNova = () => head('Registrar etapa', 'Sequência do motorista novo: entrevista → prova teórica → prática → treinamento NR12', '', 'aval') + `<div class="tiles">
  <button class="tile" data-go="avalE"><i>1</i>Entrevista<small>Primeira conversa · aprovado ou reprovado</small></button>
  <button class="tile" data-go="avalT"><i>2</i>Prova teórica<small>Só a nota da prova impressa · mínimo ${D.cfg.minTeorica}%</small></button>
@@ -972,15 +993,30 @@ function segUI(sel, opts, v, onc) {
 
 /* ================= VISTORIAS ================= */
 const rowVist = v => { const nc = v.itens.filter(i => i.r === 'NC').length; return `<div class="row ${clsRes(v.parecer)}" data-go="vistV|${v.id}"><div class="mn"><div class="t">${esc(nomeE(v.equipId))}</div><div class="s">${fd(v.data)} · ${esc(v.num)} · ${nc} não conforme${nc === 1 ? '' : 's'}</div></div>${tagRes(v.parecer)}</div>`; };
-V.vist = () => head('Vistorias', 'Checklist digital, fotos e parecer', `<button class="btn am" data-go="vistF">${ic('plus')}Nova vistoria</button>`) + `
- <div class="search"><input id="bq" type="search" placeholder="Buscar equipamento, número…"><select id="bp">${opt(['Apto', 'Não apto', 'Pendente de avaliação'], '', 'Todos os pareceres')}</select></div><div class="list" id="lst"></div>`;
+/* Vistorias: checklist do veículo, pneus (ordem de movimentação e torque) e temperatura freio a frio */
+let abaV = 'check';
+const ABAS_V = [['check', 'Checklist', 'check'], ['pneu', 'Pneus', 'tire'], ['freio', 'Freio a frio', 'thermo']];
+V.vistNova = () => head('Nova vistoria', 'Escolha o tipo de vistoria do veículo', '', 'vist') + `<div class="tiles">
+ <button class="tile" data-go="vistF"><i>${ic('check')}</i>Checklist do veículo<small>C · NC · NA · NV, fotos e parecer</small></button>
+ <button class="tile" data-go="pneuF"><i>${ic('tire')}</i>Pneus<small>Furo, corte, estouro, desgaste, rodízio e torque</small></button>
+ <button class="tile" data-go="freioF"><i>${ic('thermo')}</i>Temperatura freio a frio<small>Temperatura de cada roda</small></button></div>`;
+V.vist = aba => {
+ if (aba && ABAS_V.some(x => x[0] === aba)) abaV = aba;
+ return head('Vistorias', 'Checklist do veículo, pneus e temperatura freio a frio', `<button class="btn am" data-go="vistNova">${ic('plus')}Nova vistoria</button>`) + `
+ <div class="seg" id="sgV" style="margin-bottom:12px">${ABAS_V.map(([k, l]) => `<button data-v="${k}" class="${abaV === k ? 'on' : ''}">${l} (${(k === 'check' ? D.vist : k === 'pneu' ? D.pneu : D.freio).length})</button>`).join('')}</div>
+ <div class="search"><input id="bq" type="search" placeholder="Buscar equipamento, TAG, número…"><select id="bp"></select></div><div class="list" id="lst"></div>`;
+};
 V.vist_init = () => {
  const draw = () => {
-  const q = $('#bq').value.toLowerCase(), p = $('#bp').value;
-  const l = D.vist.filter(v => (!p || v.parecer === p) && [nomeE(v.equipId), v.num, nomeP(v.profId)].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
-  $('#lst').innerHTML = l.map(rowVist).join('') || vazio(D.vist.length ? 'Nada encontrado.' : 'Nenhuma vistoria ainda.', 'check');
+  const q = $('#bq').value.toLowerCase(), p = $('#bp').value; let l = [], html = '';
+  if (abaV === 'check') { l = D.vist.filter(v => (!p || v.parecer === p) && [nomeE(v.equipId), v.num, nomeP(v.profId)].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)); html = l.map(rowVist).join(''); }
+  else if (abaV === 'pneu') { l = D.pneu.filter(x => (!p || (p === 'def' ? pneuDefeitos(x).length : !pneuDefeitos(x).length)) && [x.tag, x.tipo, x.num, nomeE(x.equipId)].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.entData + b.entHora).localeCompare(a.entData + a.entHora)); html = l.map(rowPneu).join(''); }
+  else { l = D.freio.filter(f => [f.marca, f.modelo, f.tag, nomeP(f.profId), f.num].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)); html = l.map(rowFreio).join(''); }
+  $('#lst').innerHTML = html || vazio(`Nenhum registro aqui ainda.<br><br><button class="btn am" data-go="${abaV === 'check' ? 'vistF' : abaV === 'pneu' ? 'pneuF' : 'freioF'}">Fazer agora</button>`, abaV === 'check' ? 'check' : abaV === 'pneu' ? 'tire' : 'thermo');
  };
- $('#bq').oninput = draw; $('#bp').onchange = draw; draw();
+ const filtros = () => { $('#bp').innerHTML = abaV === 'check' ? opt(['Apto', 'Não apto', 'Pendente de avaliação'], '', 'Todos os pareceres') : abaV === 'pneu' ? opt([['def', 'Com defeito'], ['ok', 'Sem defeito']], '', 'Todas') : opt([], '', 'Todas'); $('#bp').hidden = abaV === 'freio'; };
+ $('#sgV').onclick = e => { const b = e.target.closest('button'); if (!b) return; abaV = b.dataset.v; $$('#sgV button').forEach(x => x.classList.toggle('on', x === b)); filtros(); draw(); };
+ $('#bq').oninput = draw; $('#bp').onchange = draw; filtros(); draw();
 };
 let VS = null;
 V.vistF = arg => {
@@ -1083,7 +1119,8 @@ const REG = {
  falha: { lista: () => D.falha, set: a => D.falha = a, ed: 'falhaF', volta: 'falha', rel: id => relFalha(id), txt: id => txtFalha(id) },
  trein: { lista: () => D.trein, set: a => D.trein = a, ed: 'treinF', volta: 'trein', rel: id => relTrein(id), txt: id => txtTrein(id) },
  reo: { lista: () => D.reo, set: a => D.reo = a, ed: 'reoF', volta: 'reo', rel: id => relReo(id), txt: id => txtReo(id) },
- freio: { lista: () => D.freio, set: a => D.freio = a, ed: 'freioF', volta: 'freio', rel: id => relFreio(id), txt: id => txtFreio(id) },
+ pneu: { lista: () => D.pneu, set: a => D.pneu = a, ed: 'pneuF', volta: 'vist', rel: id => relPneu(id), txt: id => txtPneu(id) },
+ freio: { lista: () => D.freio, set: a => D.freio = a, ed: 'freioF', volta: 'vist', rel: id => relFreio(id), txt: id => txtFreio(id) },
  dds: { lista: () => D.dds, set: a => D.dds = a, ed: 'ddsF', volta: 'dds', rel: id => relDds(id), txt: id => txtDds(id) }
 };
 const acoesReg = (t, id) => `<div class="acts" style="margin-top:14px"><button class="btn" data-a="print">${ic('print')}Imprimir / PDF</button><button class="btn zap" data-a="zap">${ic('zap')}Enviar no WhatsApp</button>${REG[t].ed ? `<button class="btn ln" data-a="ed">${ic('edit')}Editar</button>` : ''}<button class="btn ln" data-a="del" style="color:var(--er)">${ic('trash')}Excluir</button></div>`;
@@ -1472,8 +1509,10 @@ const LADOS = n => Array.from({ length: n }, (_, i) => i + 1);
 const rodaDupla = (n, e) => e > (n >= 5 ? 3 : n === 4 ? 2 : 1);
 const freioMax = f => { const v = Object.values(f.t || {}).map(Number).filter(x => !isNaN(x) && x !== 0); return v.length ? Math.max(...v) : null; };
 const rowFreio = f => `<div class="row" data-go="freioV|${f.id}"><div class="mn"><div class="t">${esc(f.marca || '')} ${esc(f.modelo || '')}${f.tag ? ' · TAG ' + esc(f.tag) : ''}</div><div class="s">${fd(f.data)} · ${esc(nomeP(f.profId))}</div></div><div class="r"><span class="tag t-az">Máx. ${freioMax(f) ?? '—'} °C</span></div></div>`;
-V.freio = () => head('Temperatura freio a frio', 'Relatório de inspeção da temperatura das rodas', `<button class="btn am" data-go="freioF">${ic('plus')}Nova inspeção</button>`) + `<div class="search"><input id="bq" type="search" placeholder="Buscar modelo, TAG, motorista…"></div><div class="list" id="lst"></div>`;
-V.freio_init = () => { const draw = () => { const q = $('#bq').value.toLowerCase(); $('#lst').innerHTML = D.freio.filter(f => [f.marca, f.modelo, f.tag, nomeP(f.profId), f.num].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)).map(rowFreio).join('') || vazio('Nenhuma inspeção registrada.', 'thermo'); }; $('#bq').oninput = draw; draw(); };
+V.freio = () => V.vist('freio');
+V.freio_init = () => V.vist_init();
+V.freioOld = () => head('Temperatura freio a frio', 'Relatório de inspeção da temperatura das rodas', `<button class="btn am" data-go="freioF">${ic('plus')}Nova inspeção</button>`) + `<div class="search"><input id="bq" type="search" placeholder="Buscar modelo, TAG, motorista…"></div><div class="list" id="lst"></div>`;
+V.freioOld_init = () => { const draw = () => { const q = $('#bq').value.toLowerCase(); $('#lst').innerHTML = D.freio.filter(f => [f.marca, f.modelo, f.tag, nomeP(f.profId), f.num].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)).map(rowFreio).join('') || vazio('Nenhuma inspeção registrada.', 'thermo'); }; $('#bq').oninput = draw; draw(); };
 function diagramaFreio(n, t, edit) {
  const roda = (x, y) => `<rect x="${x}" y="${y}" width="16" height="40" rx="5" fill="#fff" stroke="#14213a" stroke-width="2.4"/>`;
  return LADOS(n).map(e => {
@@ -1487,7 +1526,7 @@ let FR = null;
 V.freioF = id => {
  const ed = D.freio.find(f => f.id === id);
  FR = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), data: hoje(), hora: agoraHora(), equipId: '', marca: '', modelo: '', tag: '', obra: D.cfg.obra, profId: '', eixos: 4, t: {}, obs: '', assin: '', assinI: '' };
- return head(ed ? 'Editar inspeção' : 'Temperatura freio a frio', 'Relatório de inspeção — anote a temperatura de cada roda', '', ed ? 'freioV|' + ed.id : 'freio') + `
+ return head(ed ? 'Editar inspeção' : 'Temperatura freio a frio', 'Relatório de inspeção — anote a temperatura de cada roda', '', ed ? 'freioV|' + ed.id : 'vist|freio') + `
  <div class="card"><div class="grid">
   <div class="fld full"><label for="fE">Equipamento da frota</label><select id="fE">${optEquip(FR.equipId, 'branca')}</select></div>
   <div class="fld"><label for="fMa">Marca</label><input id="fMa" list="dFM" value="${esc(FR.marca)}"></div><div class="fld"><label for="fMo">Modelo</label><input id="fMo" list="dFO" value="${esc(FR.modelo)}"></div>
@@ -1526,11 +1565,96 @@ V.freioF_init = () => {
 V.freioV = id => {
  const f = D.freio.find(x => x.id === id); if (!f) return vazio('Não encontrado');
  const { mx } = resumoFreio(f);
- return head(`Freio a frio ${esc(f.num)}`, `${esc(f.marca)} ${esc(f.modelo)} · ${fd(f.data)} ${esc(f.hora || '')}`, '', 'freio') + `
+ return head(`Freio a frio ${esc(f.num)}`, `${esc(f.marca)} ${esc(f.modelo)} · ${fd(f.data)} ${esc(f.hora || '')}`, '', 'vist|freio') + `
  <div class="card"><div class="kv">${[['TAG', f.tag], ['Obra', f.obra], ['Motorista', nomeP(f.profId)], ['Matrícula', P(f.profId)?.matricula], ['Maior temperatura', freioMax(f) !== null ? freioMax(f) + ' °C' : ''], ['Maior diferença', mx ? `${mx.d.toFixed(1).replace('.0', '')} °C (eixo ${mx.e})` : '']].map(([a, b]) => `<div><small>${a}</small>${esc(b || '—')}</div>`).join('')}</div>${acoesReg('freio', id)}</div>
  <div class="card"><div class="diag">${diagramaFreio(f.eixos, f.t, false)}</div>${f.obs ? `<p style="white-space:pre-wrap">${esc(f.obs)}</p>` : ''}</div>`;
 };
 V.freioV_init = id => ligarAcoes('freio', id);
+
+/* ================= PNEUS — ORDEM DE MOVIMENTAÇÃO E TORQUE ================= */
+const DEF_P = [['F', 'Furo'], ['C', 'Corte'], ['E', 'Estouro'], ['D', 'Desgaste'], ['R', 'Rodízio']];
+/* posições do formulário: eixos simples 1/2, 1A/2A, 1B/2B; eixos duplos 3·5|4·6 e 7·9|8·10 (ímpar = lado esquerdo/motorista) */
+function layoutPneus(n) {
+ const simples = n >= 5 ? 3 : n === 4 ? 2 : 1, suf = ['', 'A', 'B']; let prox = 3; const out = [];
+ for (let e = 1; e <= n; e++) {
+  if (e <= simples) out.push({ e, dup: false, esq: ['1' + suf[e - 1]], dir: ['2' + suf[e - 1]] });
+  else { out.push({ e, dup: true, esq: [String(prox), String(prox + 2)], dir: [String(prox + 1), String(prox + 3)] }); prox += 4; }
+ }
+ return out;
+}
+const posPneus = n => layoutPneus(n).flatMap(a => [...a.esq, ...a.dir]);
+const pneuDefeitos = x => posPneus(x.eixos).filter(k => (x.p[k]?.d || []).some(c => 'FCED'.includes(c)));
+const corPneu = d => (d || []).some(c => 'FCE'.includes(c)) ? '#c62828' : (d || []).includes('D') ? '#ef7a00' : (d || []).includes('R') ? '#24497f' : '#ffffff';
+const rowPneu = x => { const df = pneuDefeitos(x), rod = posPneus(x.eixos).filter(k => (x.p[k]?.d || []).includes('R')).length; return `<div class="row ${df.length ? 'er' : 'ok'}" data-go="pneuV|${x.id}"><div class="mn"><div class="t">${esc(x.tipo || nomeE(x.equipId))}${x.tag ? ' · TAG ' + esc(x.tag) : ''}</div><div class="s">${fd(x.entData)} ${esc(x.entHora || '')} · ${x.eixos} eixos${rod ? ' · ' + rod + ' rodízio(s)' : ''}</div></div><div class="r">${df.length ? `<span class="tag t-er">${df.length} com defeito</span>` : '<span class="tag t-ok">Sem defeito</span>'}</div></div>`; };
+function diagPneus(x, clic) {
+ const L = layoutPneus(x.eixos), roda = (k, cx, cy) => `<g ${clic ? `data-pp="${k}" style="cursor:pointer"` : ''}><rect x="${cx - 13}" y="${cy - 26}" width="26" height="52" rx="7" fill="${corPneu(x.p[k]?.d)}" stroke="#14213a" stroke-width="2.4"/><text x="${cx}" y="${cy + 5}" font-size="12" font-weight="800" text-anchor="middle" fill="${corPneu(x.p[k]?.d) === '#ffffff' ? '#14213a' : '#fff'}">${k}</text></g>`;
+ const H = 30 + L.length * 74; let g = `<rect x="128" y="0" width="64" height="26" rx="6" fill="#cfd6e1" stroke="#14213a" stroke-width="2"/><text x="160" y="17" font-size="10" font-weight="800" text-anchor="middle" fill="#14213a">FRENTE</text><rect x="154" y="26" width="12" height="${H - 34}" fill="#b9c3d3"/>`;
+ L.forEach((a, i) => { const y = 66 + i * 74; g += `<rect x="${a.dup ? 70 : 92}" y="${y - 5}" width="${a.dup ? 180 : 136}" height="10" fill="#b9c3d3"/>`; if (a.dup) { g += roda(a.esq[1], 46, y) + roda(a.esq[0], 76, y) + roda(a.dir[0], 244, y) + roda(a.dir[1], 274, y); } else g += roda(a.esq[0], 76, y) + roda(a.dir[0], 244, y); g += `<text x="160" y="${y + 30}" font-size="10" font-weight="700" text-anchor="middle" fill="#5d6b82">Eixo ${a.e}</text>`; });
+ return `<svg viewBox="0 0 320 ${H}" width="100%" style="max-width:340px;display:block;margin:0 auto" role="img" aria-label="Diagrama dos pneus"><text x="18" y="40" font-size="10" font-weight="700" fill="#5d6b82">Esquerdo</text><text x="302" y="40" font-size="10" font-weight="700" text-anchor="end" fill="#5d6b82">Direito</text>${g}</svg>`;
+}
+let PN = null;
+V.pneuF = id => {
+ const ed = D.pneu.find(x => x.id === id);
+ PN = ed ? JSON.parse(JSON.stringify(ed)) : { id: uid(), equipId: '', tag: '', tipo: '', horimetro: '', km: '', entData: hoje(), entHora: agoraHora(), saiData: '', saiHora: '', eixos: 5, p: {}, tq: {}, reap: { hor: '', km: '', nm: '', data: '', hora: '' }, obs: '', executor: '', lider: '', assinE: '', assinL: '', gerarFalhas: true };
+ return head(ed ? 'Editar vistoria de pneus' : 'Vistoria de pneus', 'Ordem de movimentação e torque — serviços em pneus', '', ed ? 'pneuV|' + ed.id : 'vist|pneu') + `
+ <div class="card"><div class="grid">
+  <div class="fld full"><label for="nE">Equipamento da frota</label><select id="nE">${optEquip(PN.equipId)}</select></div>
+  <div class="fld"><label for="nTg">TAG</label><input id="nTg" value="${esc(PN.tag)}"></div><div class="fld"><label for="nTi">Tipo do veículo</label><input id="nTi" list="dMo" value="${esc(PN.tipo)}"></div>
+  <div class="fld"><label for="nHo">Horímetro</label><input id="nHo" inputmode="decimal" value="${esc(PN.horimetro)}"></div><div class="fld"><label for="nKm">Quilômetro (km)</label><input id="nKm" inputmode="decimal" value="${esc(PN.km)}"></div>
+  <div class="fld"><label for="nEd">Entrada — data</label><input id="nEd" type="date" value="${PN.entData}"></div><div class="fld"><label for="nEh">Entrada — hora</label><input id="nEh" type="time" value="${PN.entHora}"></div>
+  <div class="fld"><label for="nSd">Saída — data</label><input id="nSd" type="date" value="${PN.saiData}"></div><div class="fld"><label for="nSh">Saída — hora</label><input id="nSh" type="time" value="${PN.saiHora}"></div></div>${dl('dMo', modelos())}</div>
+ <div class="card"><h3>${ic('tire')} Pneus</h3><div class="fld"><label>Número de eixos</label><div class="seg" id="nEx"></div></div>
+  <div class="pleg">${DEF_P.map(([c, l]) => `<span><b class="pc pc-${c}">${c}</b>${l}</span>`).join('')}</div>
+  <div class="pgrid"><div class="pdiag" id="nDg"></div><div id="nPn"></div></div></div>
+ <div class="card"><h3>${ic('wrench')} Reaperto de conferência</h3><p class="muted" style="margin-top:0">Retorno do veículo após duas viagens (ou 3 horas) para conferência dos apertos.</p><div class="grid">
+  <div class="fld"><label for="rHo">Horímetro</label><input id="rHo" inputmode="decimal" value="${esc(PN.reap.hor)}"></div><div class="fld"><label for="rKm">Quilômetro (km)</label><input id="rKm" inputmode="decimal" value="${esc(PN.reap.km)}"></div>
+  <div class="fld"><label for="rNm">Reaperto (N.m)</label><input id="rNm" inputmode="decimal" value="${esc(PN.reap.nm)}"></div>
+  <div class="fld"><label for="rDt">Data de retorno</label><input id="rDt" type="date" value="${esc(PN.reap.data)}"></div><div class="fld"><label for="rHr">Hora de retorno</label><input id="rHr" type="time" value="${esc(PN.reap.hora)}"></div></div>
+  <div class="acts"><button type="button" class="btn ln sm" id="r3h">Retorno em 3 horas</button></div></div>
+ <div class="card"><div class="fld"><label for="nOb">Observações</label><textarea id="nOb">${esc(PN.obs)}</textarea></div>
+  <label class="chk"><input type="checkbox" id="nGF" ${PN.gerarFalhas ? 'checked' : ''}> Registrar pneus com furo, corte, estouro ou desgaste em Falhas e manutenção</label>
+  <div class="grid"><div class="fld"><label for="nEx2">Executor</label><input id="nEx2" value="${esc(PN.executor)}"><div id="nSgE" style="margin-top:6px"></div></div><div class="fld"><label for="nLi">Líder</label><input id="nLi" value="${esc(PN.lider)}"><div id="nSgL" style="margin-top:6px"></div></div></div>
+  <div class="acts end"><button class="btn am" id="nSv">Salvar vistoria de pneus</button></div></div>`;
+};
+V.pneuF_init = () => {
+ if (!PN) return;
+ const card = k => { const v = PN.p[k] || {}; return `<div class="pn" data-pos="${k}" id="pn_${k}"><div class="ph"><b>Pneu ${k}</b></div><div class="fx">${DEF_P.map(([c, l]) => `<button type="button" class="pc pc-${c} ${(v.d || []).includes(c) ? 'on' : ''}" data-c="${c}" title="${l}" aria-label="${l}">${c}</button>`).join('')}</div><div class="nn"><input data-f="ent" placeholder="Nº entrada" value="${esc(v.ent || '')}"><input data-f="sai" placeholder="Nº saída" value="${esc(v.sai || '')}"></div></div>`; };
+ const lado = (a, s) => { const ks = s === 'E' ? a.esq : a.dir; return `<div class="lado"><div class="ll">${s === 'E' ? 'Esquerdo · motorista' : 'Direito · passageiro'}</div>${ks.map((k, i) => card(k).replace('<b>Pneu ' + k + '</b>', `<b>Pneu ${k}</b>${a.dup ? `<small>${i ? 'externo' : 'interno'}</small>` : ''}`)).join('')}<div class="tq"><label>Torque (N.m)</label><input data-tq="e${a.e}${s}" inputmode="decimal" value="${esc(PN.tq['e' + a.e + s] || '')}"></div></div>`; };
+ const desenha = () => {
+  $('#nPn').innerHTML = layoutPneus(PN.eixos).map(a => `<div class="eixoP"><h4>Eixo ${a.e} · ${a.e === 1 ? 'dianteiro' : a.dup ? 'rodado duplo' : 'simples'}</h4><div class="lados">${lado(a, 'E')}${lado(a, 'D')}</div></div>`).join('');
+  diag();
+ };
+ const diag = () => { $('#nDg').innerHTML = diagPneus(PN, true) + `<div class="muted" style="text-align:center;font-size:12px;margin-top:4px">Toque no pneu para ir até ele</div>`; };
+ segUI('#nEx', ['2', '3', '4', '5'], String(PN.eixos), v => { PN.eixos = +v; desenha(); });
+ $('#nPn').onclick = e => { const b = e.target.closest('.pc'); if (!b) return; const k = b.closest('.pn').dataset.pos, v = PN.p[k] = PN.p[k] || { d: [] }; v.d = v.d || []; const c = b.dataset.c, i = v.d.indexOf(c); if (i >= 0) v.d.splice(i, 1); else v.d.push(c); b.classList.toggle('on', i < 0); diag(); };
+ $('#nPn').oninput = e => { const t = e.target; if (t.dataset.tq) PN.tq[t.dataset.tq] = t.value.trim(); else if (t.dataset.f) { const k = t.closest('.pn').dataset.pos; (PN.p[k] = PN.p[k] || { d: [] })[t.dataset.f] = t.value.trim(); } };
+ $('#nDg').onclick = e => { const g = e.target.closest('[data-pp]'); if (!g) return; const el = $('#pn_' + g.dataset.pp); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900); } };
+ $('#nE').onchange = () => { const e = E($('#nE').value); if (!e) return; $('#nTg').value = e.frota || ''; $('#nTi').value = `${e.marca} ${e.modelo}`; if (e.medidor) $(e.linha === 'amarela' ? '#nHo' : '#nKm').value = e.medidor; };
+ $('#r3h').onclick = () => { const d = new Date(`${$('#nEd').value || hoje()}T${$('#nSh').value || $('#nEh').value || agoraHora()}`); d.setHours(d.getHours() + 3); $('#rDt').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; $('#rHr').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+ sigUI('#nSgE', () => PN.assinE, v => PN.assinE = v, 'Assinatura do executor');
+ sigUI('#nSgL', () => PN.assinL, v => PN.assinL = v, 'Assinatura do líder');
+ $('#nSv').onclick = () => {
+  Object.assign(PN, { equipId: $('#nE').value, tag: $('#nTg').value.trim(), tipo: $('#nTi').value.trim(), horimetro: $('#nHo').value.trim(), km: $('#nKm').value.trim(), entData: $('#nEd').value || hoje(), entHora: $('#nEh').value, saiData: $('#nSd').value, saiHora: $('#nSh').value, reap: { hor: $('#rHo').value.trim(), km: $('#rKm').value.trim(), nm: $('#rNm').value.trim(), data: $('#rDt').value, hora: $('#rHr').value }, obs: $('#nOb').value.trim(), gerarFalhas: $('#nGF').checked, executor: $('#nEx2').value.trim(), lider: $('#nLi').value.trim() });
+  if (!PN.equipId && !PN.tag && !PN.tipo) return toast('Informe o equipamento, a TAG ou o tipo do veículo');
+  const vale = posPneus(PN.eixos); Object.keys(PN.p).forEach(k => { if (!vale.includes(k)) delete PN.p[k]; });
+  const i = D.pneu.findIndex(x => x.id === PN.id); if (i < 0) { PN.num = numero('PNE'); D.pneu.push(PN); } else D.pneu[i] = PN;
+  if (PN.gerarFalhas && PN.equipId) pneuDefeitos(PN).filter(k => !D.falha.some(f => f.origem === PN.id && f.itemId === k)).forEach(k => { const ds = PN.p[k].d.filter(c => 'FCED'.includes(c)).map(c => DEF_P.find(x => x[0] === c)[1].toLowerCase()); D.falha.push({ id: uid(), num: numero('FAL'), equipId: PN.equipId, data: PN.entData, sintoma: `Pneu ${k}: ${ds.join(', ')}`, sistema: 'Pneus e rodas', gravidade: ds.includes('estouro') ? 'Alta' : ds.some(d => d !== 'desgaste') ? 'Média' : 'Baixa', status: 'Aberta', responsavel: 'Borracharia', prazo: '', manutencao: true, obsInstrutor: `Registrado na vistoria de pneus ${PN.num}`, diagnostico: '', acao: '', encerramento: '', fotos: [], origem: PN.id, itemId: k }); });
+  salvar(); toast('Vistoria de pneus salva'); const id = PN.id; PN = null; go('pneuV', id);
+ };
+ desenha();
+};
+V.pneuV = id => {
+ const x = D.pneu.find(y => y.id === id); if (!x) return vazio('Registro não encontrado');
+ const df = pneuDefeitos(x), L = layoutPneus(x.eixos);
+ const linhas = L.flatMap(a => [['E', a.esq], ['D', a.dir]].flatMap(([s, ks]) => ks.map((k, i) => ({ k, a, s, i, v: x.p[k] || {} })))).filter(r => (r.v.d || []).length || r.v.ent || r.v.sai);
+ return head(`Vistoria de pneus ${esc(x.num)}`, `${esc(x.tipo || nomeE(x.equipId))}${x.tag ? ' · TAG ' + esc(x.tag) : ''} · ${fd(x.entData)} ${esc(x.entHora || '')}`, '', 'vist|pneu') + `
+ <div class="card"><div class="res ${df.length ? 'er' : 'ok'}"><div class="big" style="font-size:28px">${df.length ? df.length + ' pneu(s) com defeito' : 'Sem defeitos'}</div></div>
+  <div class="kv" style="margin-top:14px">${[['Horímetro', x.horimetro], ['Km', x.km], ['Entrada', `${fd(x.entData)} ${x.entHora || ''}`], ['Saída', x.saiData ? `${fd(x.saiData)} ${x.saiHora || ''}` : ''], ['Reaperto', x.reap.nm ? x.reap.nm + ' N.m' : ''], ['Retorno', x.reap.data ? `${fd(x.reap.data)} ${x.reap.hora || ''}` : ''], ['Executor', x.executor], ['Líder', x.lider]].map(([a, b]) => `<div><small>${a}</small>${esc(b || '—')}</div>`).join('')}</div>${acoesReg('pneu', id)}</div>
+ <div class="card"><div class="pgrid"><div class="pdiag">${diagPneus(x, false)}<div class="pleg" style="justify-content:center">${DEF_P.map(([c, l]) => `<span><b class="pc pc-${c} on">${c}</b>${l}</span>`).join('')}</div></div>
+  <div><h3>Pneus com anotação (${linhas.length})</h3><div class="list">${linhas.map(r => `<div class="row ${(r.v.d || []).some(c => 'FCE'.includes(c)) ? 'er' : ''}" style="cursor:default"><div class="mn"><div class="t">Pneu ${r.k}${r.a.dup ? (r.i ? ' · externo' : ' · interno') : ''}</div><div class="s">${r.s === 'E' ? 'Esquerdo' : 'Direito'} · eixo ${r.a.e}${r.v.ent ? ' · entrada ' + esc(r.v.ent) : ''}${r.v.sai ? ' · saída ' + esc(r.v.sai) : ''}${x.tq['e' + r.a.e + r.s] ? ' · torque ' + esc(x.tq['e' + r.a.e + r.s]) + ' N.m' : ''}</div></div><div class="fx">${(r.v.d || []).map(c => `<b class="pc pc-${c} on">${c}</b>`).join('')}</div></div>`).join('') || '<div class="muted">Nenhuma anotação nos pneus.</div>'}</div></div></div>
+  ${x.obs ? `<p style="white-space:pre-wrap">${esc(x.obs)}</p>` : ''}</div>`;
+};
+V.pneuV_init = id => ligarAcoes('pneu', id);
 
 /* ================= FALHAS E MANUTENÇÃO ================= */
 const rowFalha = f => `<div class="row ${f.status === 'Encerrada' ? 'ok' : f.gravidade === 'Crítica' || f.gravidade === 'Alta' ? 'er' : 'wa'}" data-go="falhaV|${f.id}"><div class="mn"><div class="t">${esc(f.sintoma)}</div><div class="s">${esc(nomeE(f.equipId))} · ${fd(f.data)}${f.prazo ? ' · prazo ' + fd(f.prazo) : ''}</div></div><div class="r">${tagRes(f.status)}<span class="tag ${f.gravidade === 'Crítica' || f.gravidade === 'Alta' ? 't-er' : 't-nv'}">${esc(f.gravidade)}</span></div></div>`;
@@ -1678,6 +1802,22 @@ function relFreio(id) {
   `<h2>Temperaturas</h2><div class="diag" style="max-width:420px;margin:6px auto">${diagramaFreio(f.eixos, f.t, false)}</div><table><tr><th>Eixo</th><th>Esquerdo</th><th>Direito</th><th>Diferença</th></tr>${linhas.map(l => `<tr><td>${l.e}</td><td>${isNaN(l.a) ? '—' : l.a + ' °C'}</td><td>${isNaN(l.b) ? '—' : l.b + ' °C'}</td><td>${l.d === null ? '—' : l.d.toFixed(1).replace('.0', '') + ' °C'}</td></tr>`).join('')}</table>
   <h2>Observação</h2><div class="box">${esc(f.obs)}</div>${sigs([[`Motorista do equipamento — ${p.nome || ''}`, f.assin], [`Instrutor operacional — ${D.cfg.instrutor}`, f.assinI]])}`, txtFreio(id));
 }
+function relPneu(id) {
+ const x = D.pneu.find(y => y.id === id), L = layoutPneus(x.eixos);
+ const linhas = L.flatMap(a => [['E', a.esq], ['D', a.dir]].flatMap(([sd, ks]) => ks.map((k, i) => { const v = x.p[k] || {}, d = v.d || []; return `<tr><td><b>${k}</b>${a.dup ? (i ? ' ext.' : ' int.') : ''}</td><td>${a.e}</td><td>${sd === 'E' ? 'Esq. (motorista)' : 'Dir. (passageiro)'}</td>${DEF_P.map(([c]) => `<td style="text-align:center" class="${d.includes(c) && 'FCE'.includes(c) ? 'rNC' : ''}">${d.includes(c) ? 'X' : ''}</td>`).join('')}<td>${esc(v.ent || '')}</td><td>${esc(v.sai || '')}</td>${i === 0 ? `<td rowspan="${ks.length}">${esc(x.tq['e' + a.e + sd] || '')}</td>` : ''}</tr>`; }))).join('');
+ relatorio('Vistoria de pneus', hdr('Ordem de movimentação e torque — serviços em pneus', x.num) +
+  kvt([['TAG', x.tag], ['Tipo do veículo', x.tipo || nomeE(x.equipId)], ['Horímetro', x.horimetro], ['Quilômetro (km)', x.km], ['Entrada', `${fd(x.entData)} ${x.entHora || ''}`], ['Saída', x.saiData ? `${fd(x.saiData)} ${x.saiHora || ''}` : '']]) +
+  `<h2>Pneus</h2><div style="display:flex;gap:14px;align-items:flex-start"><div style="width:170px;flex:none">${diagPneus(x, false)}</div><div style="flex:1"><table style="font-size:10.5px"><tr><th>Pneu</th><th>Eixo</th><th>Lado</th>${DEF_P.map(([c, l]) => `<th title="${l}" style="text-align:center">${c}</th>`).join('')}<th>Nº entrada</th><th>Nº saída</th><th>Torque (N.m)</th></tr>${linhas}</table>
+  <p style="font-size:10px;margin:2px 0">F = furo · C = corte · E = estouro · D = desgaste · R = rodízio</p></div></div>
+  <h2>Reaperto de conferência</h2><p style="font-size:10.5px;margin:0 0 4px">Retorno do veículo após duas viagens (ou 3 horas) para conferência dos apertos.</p>` + kvt([['Horímetro', x.reap.hor], ['Quilômetro (km)', x.reap.km], ['Reaperto (N.m)', x.reap.nm], ['Data e hora de retorno', x.reap.data ? `${fd(x.reap.data)} ${x.reap.hora || ''}` : '']]) +
+  (x.obs ? `<h2>Observações</h2><div class="box">${esc(x.obs)}</div>` : '') + sigs([[`Executor: ${x.executor || ''}`, x.assinE], [`Líder: ${x.lider || ''}`, x.assinL]]), txtPneu(id));
+}
+function txtPneu(id) {
+ const x = D.pneu.find(y => y.id === id), L = layoutPneus(x.eixos);
+ const it = L.flatMap(a => [...a.esq, ...a.dir]).filter(k => (x.p[k]?.d || []).length).map(k => `• Pneu ${k}: ${x.p[k].d.map(c => DEF_P.find(y => y[0] === c)[1].toLowerCase()).join(', ')}${x.p[k].ent || x.p[k].sai ? ` (entrada ${x.p[k].ent || '—'} / saída ${x.p[k].sai || '—'})` : ''}`);
+ const tq = L.flatMap(a => ['E', 'D'].filter(sd => x.tq['e' + a.e + sd]).map(sd => `Eixo ${a.e} ${sd === 'E' ? 'esq.' : 'dir.'}: ${x.tq['e' + a.e + sd]} N.m`));
+ return `*VISTORIA DE PNEUS ${x.num}*\n${x.tipo || nomeE(x.equipId)}${x.tag ? ' · TAG ' + x.tag : ''}\nEntrada ${fd(x.entData)} ${x.entHora || ''}${x.saiData ? ' · Saída ' + fd(x.saiData) + ' ' + (x.saiHora || '') : ''}${x.km ? '\nKm ' + x.km : ''}${x.horimetro ? ' · Horímetro ' + x.horimetro : ''}\n\n${it.length ? '*Pneus:*\n' + it.join('\n') : 'Nenhum defeito nos pneus.'}${tq.length ? '\n\n*Torque:*\n' + tq.join('\n') : ''}${x.reap.data ? `\n\n*Reaperto:* retorno ${fd(x.reap.data)} ${x.reap.hora || ''}${x.reap.nm ? ' · ' + x.reap.nm + ' N.m' : ''}` : ''}${x.obs ? '\n\n' + x.obs : ''}${linhaRod()}`;
+}
 function relFalha(id) {
  const f = D.falha.find(x => x.id === id);
  relatorio('Registro de falha', hdr('Registro de falha / defeito', f.num) + kvt([['Equipamento', nomeE(f.equipId)], ['Data', fd(f.data)], ['Sistema', f.sistema], ['Gravidade', f.gravidade], ['Situação', f.status], ['Responsável', f.responsavel], ['Prazo', fd(f.prazo)], ['Manutenção', f.manutencao ? 'Encaminhado' : 'Não']]) +
@@ -1775,7 +1915,7 @@ V.rel_init = () => {
   `*HABILITAÇÕES NR12*\n${fd(hoje())}\n\n${D.prof.map(p => `• ${p.nome}: ${(p.nr12 || []).map(n => n.modelo).join(', ') || 'sem NR12'}`).join('\n')}${linhaRod()}`);
  $('#rI').onclick = () => {
   const f = filtroPer(perRel), k = indicadores(f), nome = PERIODOS.find(x => x[0] === perRel)[1];
-  const rows = [['Vistorias', k.vist], ['Conformidade (C ÷ C+NC)', k.conf === null ? '—' : k.conf + '%'], ['Itens não verificados (NV)', k.NV], ['Críticos pendentes', k.critAbertas], ['Falhas abertas', k.falhasAbertas], ['Ações vencidas', k.vencidas], ['Avaliações realizadas', k.aval], ['Aprovações', k.aprov], ['Profissionais avaliados', k.avaliados], ['NR12 emitidas', k.nr12], ['Operações assistidas', k.op], ['Reorientações', D.reo.filter(r => f(r.data)).length], ['Inspeções de freio a frio', D.freio.filter(x => f(x.data)).length], ['Treinamentos realizados', k.trein]];
+  const rows = [['Vistorias', k.vist], ['Conformidade (C ÷ C+NC)', k.conf === null ? '—' : k.conf + '%'], ['Itens não verificados (NV)', k.NV], ['Críticos pendentes', k.critAbertas], ['Falhas abertas', k.falhasAbertas], ['Ações vencidas', k.vencidas], ['Avaliações realizadas', k.aval], ['Aprovações', k.aprov], ['Profissionais avaliados', k.avaliados], ['NR12 emitidas', k.nr12], ['Operações assistidas', k.op], ['Reorientações', D.reo.filter(r => f(r.data)).length], ['Vistorias de pneus', D.pneu.filter(x => f(x.entData)).length], ['Inspeções de freio a frio', D.freio.filter(x => f(x.data)).length], ['Treinamentos realizados', k.trein]];
   relatorio('Indicadores', hdr(`Indicadores — ${nome}`, '') + `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}</table>`, `*INDICADORES — ${nome.toUpperCase()}*\n${rows.map(([a, b]) => `• ${a}: *${b}*`).join('\n')}${linhaRod()}`);
  };
  draw();
@@ -2007,6 +2147,8 @@ const TOUR = [
  ['vistF', '#vCk|#main .card', 'Vistoria com checklist', 'Selecione o equipamento e marque C, NC, NA ou NV. O botão Marcar pendentes como C economiza tempo: depois é só tocar nos itens com problema. Item crítico com problema impede o Apto.'],
  ['opF', '#oIt|#main .card', 'Operação assistida', 'Os 47 itens do formulário RA-067-039. Toque em Não conhece, Parcial ou Satisfatório e a necessidade de treinamento se marca sozinha. Os atalhos marcam Não se aplica de uma vez.'],
  ['reoF', '#rIt|#main .card', 'Reorientação na operação', 'Marque com X o que foi treinado. Abrindo pela operação assistida, os itens que precisam de treinamento já vêm marcados.'],
+ ['vistNova', '.tiles', 'Tipos de vistoria', 'Em Vistorias ficam os três tipos de vistoria do veículo: checklist, pneus e temperatura freio a frio, cada um com a sua aba.'],
+ ['pneuF', '#nDg', 'Vistoria de pneus', 'Marque em cada pneu F (furo), C (corte), E (estouro), D (desgaste) ou R (rodízio), anote o número de entrada e de saída e o torque. O desenho fica vermelho onde há defeito.'],
  ['freioF', '#fDg', 'Temperatura freio a frio', 'Escolha o equipamento e digite a temperatura de cada roda no desenho. O app mostra a maior temperatura e a maior diferença entre os lados.'],
  ['falha', '.ph', 'Falhas e manutenção', 'Os itens NC da vistoria viram falhas automaticamente. Acompanhe prazo e situação, encerre com a evidência e gere o relatório de manutenção da frota.'],
  ['trein', '.ph', 'Treinamentos e DDS', 'Registre turmas com carga horária e presença. Em Segurança DDS/DDC ficam os diálogos de segurança com a lista de participantes.'],

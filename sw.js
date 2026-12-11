@@ -1,5 +1,5 @@
 /* MasterDriver360 — funciona offline. Troque a versão a cada atualização publicada. */
-const CACHE = 'md360-v1.2.1';
+const CACHE = 'md360-v1.3.0';
 const ARQ = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './logo.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
