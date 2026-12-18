@@ -395,7 +395,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
   <button class="btn am" style="width:100%;margin-top:8px" type="submit">Entrar</button>
   <div class="muted" id="lgErr" style="color:var(--er);margin-top:10px;min-height:20px"></div>
   <button type="button" class="btn ln inst" id="lgInst" style="width:100%;margin-top:4px" hidden>Instalar o app neste aparelho</button>
-  <div class="lgfoot">WC — Desenvolvimento de Software</div>
+  <div class="lgfoot">WC — Desenvolvimento de Software · <span id="lgVer"></span></div>
  </form>
 </div>
 
@@ -422,7 +422,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 <script>
 {
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
-const VERSAO = '1.4.0';
+const VERSAO = '1.4.1';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
 const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
@@ -2397,7 +2397,18 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
  carregar(); await abrirIDB(); await garantirLogin(); semearNormas(); mostrarInstalar();
  let s = null; try { s = localStorage.getItem('md360_sessao') || sessionStorage.getItem('md360_sessao'); } catch (x) { }
  if (s && s === D.cfg.senhaH.slice(0, 16)) entrar();
- if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (x) { } }
+ try { const lv = document.getElementById('lgVer'); if (lv) lv.textContent = 'v' + VERSAO; } catch (x) { }
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  try {
+    const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const checar = () => reg.update().catch(() => { });
+      checar(); setInterval(checar, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checar(); });
+    }).catch(() => { });
+  } catch (x) { }
+}
 })();
 
 /* ================= BACKUP AUTOMÁTICO (24 h) ================= */
