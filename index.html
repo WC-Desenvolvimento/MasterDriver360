@@ -424,7 +424,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--az3);outline:0}
 /* ============ MasterDriver360 — WC Desenvolvimento de Software ============ */
 const VERSAO = '1.4.1';
 /* Login inicial do cliente (troque em Perfil > Segurança depois do 1º acesso) */
-const LOGIN_INICIAL = { usuario: 'aldair', senha: 'Aldair@360', pin: '1234' };
+const LOGIN_INICIAL = { usuario: 'aldair', senhaH: '43cca06d0c316e1ebdbd40ce7409b545c137677383bde9efdcb59cd4dc850f5f', pinH: 'e67f671ddeec3c37b387a2a9d7cd80590114a285c63e96d4c6ac3e03c3006ade' }; // só a impressão digital: a senha não fica escrita no código
 /* Trava de licença: quando ativa, o app só abre nos endereços listados (e no computador, via arquivo) */
 const LICENCA = { ativa: true, dominios: ['wc-desenvolvimento.github.io', 'localhost', '127.0.0.1'] };
 
@@ -691,7 +691,7 @@ async function hash(t) {
  catch (e) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return 'f' + h.toString(16); }
 }
 async function garantirLogin() {
- if (!D.cfg.usuario) { D.cfg.usuario = LOGIN_INICIAL.usuario; D.cfg.senhaH = await hash(LOGIN_INICIAL.senha); D.cfg.pinH = await hash('pin' + LOGIN_INICIAL.pin); salvar(); }
+ if (!D.cfg.usuario) { D.cfg.usuario = LOGIN_INICIAL.usuario; D.cfg.senhaH = LOGIN_INICIAL.senhaH; D.cfg.pinH = LOGIN_INICIAL.pinH; salvar(); }
 }
 function pedirPin(titulo = 'Digite o PIN') {
  return new Promise(res => {
